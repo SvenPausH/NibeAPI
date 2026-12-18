@@ -6,4 +6,7 @@ nibeapi/config.php
 logs/
 *.log
 dist/
+
+# Alte config.php nach Übernahme in die Datenbank (enthält Passwörter)
+nibeapi/config-alt-*.php
 *.patch

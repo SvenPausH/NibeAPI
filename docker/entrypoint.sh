@@ -43,6 +43,15 @@ if [ "$USE_DB" = "true" ] && [ "${DB_AUTO_INIT:-true}" = "true" ]; then
         && log "Datenbank-Schema aktuell." \
         || log "WARNUNG: Datenbank-Update fehlgeschlagen."
     unset MYSQL_PWD
+
+    # Einstellungen laden – beim allerersten Start werden dabei die Werte aus der .env
+    # einmalig in die Datenbank übernommen (danach gilt die Seite "Einstellungen")
+    runuser -u www-data -- php -r 'require "/var/www/html/bootstrap.php";
+        $s = nibeSettingsState();
+        if (!empty($s["error"])) { echo "[nibeapi] WARNUNG Einstellungen: ", $s["error"], "\n"; }
+        elseif (!empty($s["imported"])) { echo "[nibeapi] Einstellungen aus der .env in die Datenbank übernommen.\n"; }
+        else { echo "[nibeapi] Einstellungen aus der Datenbank geladen.\n"; }' \
+        || log "WARNUNG: Einstellungen konnten nicht geladen werden."
 fi
 
 # ---------------------------------------------------------------------------

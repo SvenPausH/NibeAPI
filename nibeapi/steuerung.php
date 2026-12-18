@@ -9,7 +9,7 @@
 header('Content-Type: text/html; charset=utf-8');
 mb_internal_encoding('UTF-8');
 
-require_once 'config.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once 'functions.php';
 require_once 'database.php';
 
@@ -107,7 +107,7 @@ $cronCommand = '* * * * * /usr/bin/php ' . __DIR__ . '/control-cron.php >/dev/nu
             <ul>
                 <li><strong>Hysterese</strong> (je Bedingung): Ist die Regel im DANN-Zweig, bleibt die Bedingung um diesen Betrag länger wahr. Beispiel: <code>Gradminuten &lt; −200</code> mit Hysterese 50 schaltet bei −200 ein und erst über −150 wieder aus.</li>
                 <li><strong>Mindest-Haltezeit:</strong> Mindestdauer in Minuten, bevor die Regel zwischen DANN und SONST wechseln darf.</li>
-                <li><strong>Erneutes Senden:</strong> Nimmt die Anlage einen Wert nicht an, wird er frühestens nach <code>CONTROL_RESEND_MINUTES</code> (config.php) erneut gesendet.</li>
+                <li><strong>Erneutes Senden:</strong> Nimmt die Anlage einen Wert nicht an, wird er frühestens nach <code>CONTROL_RESEND_MINUTES</code> (Seite Einstellungen) erneut gesendet.</li>
             </ul>
 
             <h3>API-ID statt Name</h3>

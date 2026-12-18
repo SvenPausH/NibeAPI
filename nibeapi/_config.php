@@ -1,8 +1,18 @@
 <?php
 /**
- * API Konfigurationsdatei
- * Dateiname: config.php v3.4.00
- * 
+ * API Konfigurationsdatei – Vorlage
+ * Dateiname: config.php v3.6.0  (diese Datei nach config.php kopieren)
+ *
+ * MIT DATENBANK (USE_DB = true, empfohlen):
+ *   Es genügt, unten den Abschnitt DATENBANK KONFIGURATION auszufüllen.
+ *   Beim ersten Aufruf werden alle übrigen Werte dieser Datei in die Datenbank
+ *   übernommen, die Datei wird in config-alt-<Datum>.php umbenannt und durch eine
+ *   kleine config.php nur mit dem Datenbank-Zugang ersetzt. Danach werden alle
+ *   Einstellungen auf der Seite "Einstellungen" (einstellungen.php) gepflegt.
+ *
+ * OHNE DATENBANK (USE_DB = false):
+ *   Alle Einstellungen werden wie bisher aus dieser Datei gelesen.
+ *
  * WICHTIG: Diese Datei sollte aus Sicherheitsgründen NICHT in öffentlich
  * zugänglichen Verzeichnissen liegen. Alternativ mit .htaccess schützen.
  */
@@ -61,8 +71,6 @@ define('NOTIFY_TELEGRAM_CHAT_ID', 'YOUR_CHAT_ID'); // Deine Chat-ID
 define('NOTIFY_MIN_SEVERITY', 1); // 0=Info, 1=Warnung, 2=Alarm, 3=Kritisch
 define('NOTIFY_COOLDOWN_MINUTES', 5); // Gleiche Notification nicht öfter als alle X Minuten
 
-// Notifications Update-Intervall (in Sekunden, 0 = deaktiviert)
-define('NOTIFICATIONS_CHECK_INTERVAL', 300); // Alle 5 Minuten
 define('NOTIFICATIONS_CHECK_BY', 'CRON'); // 'CRON' oder 'WEB'
 
 // ============================================================================
@@ -83,6 +91,14 @@ define('CONTROL_LOG_RETENTION_DAYS', 90);
 // ============================================================================
 // AUTHENTIFIZIERUNG
 // ============================================================================
+
+// Anmeldung an der NibeAPI-Weboberfläche (optional)
+// Mit Datenbank wird das auf der Seite Einstellungen gepflegt. Ohne Datenbank hier eintragen.
+// Notfall bei vergessenem Passwort: define('LOGIN_ENABLED', false); in der config.php
+define('LOGIN_ENABLED', false);
+define('LOGIN_USERNAME', '');
+define('LOGIN_PASSWORD', ''); // Klartext oder Hash aus: php -r "echo password_hash('geheim', PASSWORD_DEFAULT);"
+define('LOGIN_SESSION_DAYS', 30);
 
 // API Authentifizierung - Bearer Token (falls benötigt)
 define('API_KEY', '');

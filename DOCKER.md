@@ -37,25 +37,53 @@ Eine bestimmte Version statt `latest` nutzen: in der `compose.yaml` z.B. `ghcr.i
 
 ## Einstellungen
 
-Jede Einstellung aus `nibeapi/_config.php` kann in der `.env` mit **gleichem Namen** gesetzt werden,
-z.B. `API_UPDATE_INTERVAL=15000`. Listen werden mit Komma getrennt: `NO_DB_UPDATE_APIID=781,1704`.
-Nach einer Änderung: `docker compose up -d`.
+In der `.env` stehen nur die Grunddaten: Port, Zeitzone, Zugang zur Wärmepumpe und das
+Datenbank-Passwort. **Alle anderen Einstellungen** (E-Mail, Telegram, InfluxDB, Steuerung, …)
+werden im Browser über **🔧 Einstellungen** gemacht und in der Datenbank gespeichert.
+Sie gelten sofort, ein Neustart des Containers ist nicht nötig.
 
-Zusätzliche Einstellungen nur für Docker:
+Beim allerersten Start werden die Werte aus der `.env` (z. B. `API_BASE_URL`, `API_USERNAME`,
+`API_PASSWORD`) einmalig in die Datenbank übernommen. Danach werden sie in der `.env` nicht mehr
+gelesen – Änderungen also auf der Einstellungsseite machen. Die Seite zeigt an, welche Einträge der
+`.env` ignoriert werden.
+
+Nur in der `.env` (bzw. `compose.yaml`) änderbar, weil ohne sie die Datenbank nicht erreichbar ist:
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
+| `DB_PASSWORD` | – | Passwort der Datenbank |
+| `USE_DB` | `true` | Datenbank verwenden |
 | `NIBEAPI_PORT` | `8080` | Port der Weboberfläche |
+| `TZ` | `Europe/Berlin` | Zeitzone des Containers |
 | `CRON_ENABLED` | `true` | Hintergrund-Aufgaben im Container ausführen |
 | `CRON_INTERVAL` | `60` | Abstand der Hintergrund-Aufgaben in Sekunden |
 | `DB_AUTO_INIT` | `true` | Tabellen beim Start automatisch anlegen/aktualisieren |
 | `DB_PORT` | – | Port der Datenbank, falls nicht 3306 |
 
+### Anmeldung
+
+Unter **🔧 Einstellungen → Anmeldung** lässt sich ein Login mit Benutzername und Passwort einschalten.
+Danach sind alle Seiten nur noch nach Anmeldung erreichbar (die Hintergrund-Aufgaben laufen weiter).
+
+**Passwort vergessen?** In der `.env` die Zeile `LOGIN_ENABLED=false` ergänzen und
+`docker compose up -d` ausführen. Die Anmeldung ist dann abgeschaltet, bis die Zeile wieder entfernt wird –
+in der Zwischenzeit kann auf der Einstellungsseite ein neues Passwort vergeben werden.
+
+Die Anmeldung schützt vor neugierigen Mitbewohnern und Geräten im Heimnetz. Soll NibeAPI aus dem Internet
+erreichbar sein, gehört sie zusätzlich hinter einen Reverse-Proxy mit HTTPS (z. B. Nginx Proxy Manager, Traefik)
+oder besser hinter ein VPN.
+
+**Ohne Datenbank (`USE_DB=false`):** Dann werden alle Einstellungen wie früher aus der `.env`
+gelesen – mit den gleichen Namen wie in `nibeapi/_config.php` (Beispiele unten in `.env.example`).
+Die Einstellungsseite zeigt die Werte dann nur an. Die Anmeldung wird dann mit
+`LOGIN_ENABLED=true`, `LOGIN_USERNAME=…` und `LOGIN_PASSWORD=…` eingeschaltet.
+
 **Eigene, schon vorhandene Datenbank nutzen:** den Abschnitt `db:` und `depends_on:` aus der
 `compose.yaml` entfernen und in der `.env` `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` setzen
 (die Zeilen unter `environment:` in der `compose.yaml` dann ebenfalls löschen).
 
-**Eigene config.php statt Umgebungsvariablen:** in der `compose.yaml` beim Dienst `nibeapi` ergänzen:
+**Eigene config.php statt Umgebungsvariablen** (nur Datenbank-Zugang bzw. ohne Datenbank alle Werte):
+in der `compose.yaml` beim Dienst `nibeapi` ergänzen:
 
 ```yaml
     volumes:

@@ -9,7 +9,7 @@ header('Content-Type: text/html; charset=utf-8');
 mb_internal_encoding('UTF-8');
 
 // Konfiguration und Funktionen einbinden
-require_once 'config.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once 'functions.php';
 require_once 'database.php';
 
@@ -532,6 +532,8 @@ try {
                         <button class="btn-export" onclick="exportDatapoints()">📤 Datenexport</button>
                         <button class="btn-compare" onclick="window.location.href='compare.php?deviceId=<?php echo $selectedDeviceId; ?>'">🔀 Vergleich</button>
                     <?php endif; ?>
+                    <button class="btn-settings" onclick="window.location.href='einstellungen.php'">🔧 Einstellungen</button>
+                    <?php echo nibeAuthLogoutButton(); ?>
                 </div>
             </div>
             </div><!-- /.filter-body -->

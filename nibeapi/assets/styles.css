@@ -1046,5 +1046,9 @@ tbody tr:nth-child(even):hover { background: #f0f0f0; }
 
 .btn-control { background: #455A64; color: white; }
 .btn-control:hover { background: #37474F; }
+.btn-settings { background: #78909C; color: white; }
+.btn-settings:hover { background: #607D8B; }
+.btn-logout { background: #8D6E63; color: white; }
+.btn-logout:hover { background: #795548; }
 
 .cwna-badge.rule { background: #607D8B; }

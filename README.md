@@ -21,10 +21,11 @@ Ihr stellt euch vor eure WP und klickt euch zu Menüpunkt 7.5.15
 
 
 Für die Ausführung wird ein Webserver mit PHP benötigt.
-Kopiert die beiden Dateien config.php und index.php in ein Verzeichnis. 
-Bei einem neuen Server direkt in das root Verzeichnis des Webservers.
+Kopiert den Inhalt des Ordners nibeapi in ein Verzeichnis des Webservers und kopiert dort _config.php nach config.php.
 
-In der config.php müssen 4 Parameter angepasst werden:
+Mit Datenbank (empfohlen) genügt es, in der config.php den Datenbank-Zugang einzutragen. Alle weiteren Werte werden
+beim ersten Aufruf in die Datenbank übernommen und danach auf der Seite **🔧 Einstellungen** gepflegt.
+Ohne Datenbank müssen in der config.php mindestens diese Parameter angepasst werden:
 
 * API_IP        IP Adresse der Nibe Steuerung.
 * API_PORT      Port der Nibe API in der Regel 8443.
@@ -66,6 +67,13 @@ Die API wird alle 10 Sekunden gelesen. Das Update Intervall ist in der config.ph
 - ✨ Datenpunkt Auswahl kann gespeichert werden.
 - ✨ Steuerung Erstellung von komplexen Regeln um die Anlage zu steuern.
   
+### Version 3.6.00
+- ✨ Neue Seite **Einstellungen**: alle Einstellungen werden im Browser gepflegt und in der Datenbank gespeichert (bei `USE_DB = true`). Mit Test der Verbindung zur Wärmepumpe.
+- ✨ Beim ersten Aufruf werden die Werte aus der bisherigen `config.php` automatisch in die Datenbank übernommen. Die alte Datei wird in `config-alt-<Datum>.php` umbenannt und durch eine kleine `config.php` ersetzt, die nur noch den Datenbank-Zugang enthält. Ist der Ordner für den Webserver nicht beschreibbar, zeigt die Einstellungsseite, was von Hand zu tun ist.
+- ✨ Ohne Datenbank (`USE_DB = false`) funktioniert alles wie bisher über die `config.php`.
+- ✨ Optionale Anmeldung mit Benutzername und Passwort (Einstellungen → Anmeldung), mit Sperre nach 5 Fehlversuchen. Passwort vergessen: in der config.php `define('LOGIN_ENABLED', false);` eintragen (Docker: `LOGIN_ENABLED=false` in der .env), dann ist die Anmeldung abgeschaltet.
+- ✨ Docker-Image (siehe [DOCKER.md](DOCKER.md))
+
 ### Übersicht Seite
 <img width="1427" height="779" alt="API Datenpunkte Uebersicht" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeApiUebersicht.png" />
 

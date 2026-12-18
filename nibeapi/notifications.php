@@ -5,7 +5,7 @@
  */
 
 // WICHTIG: AJAX-Handler ZUERST laden (beendet bei AJAX mit exit)
-require_once 'config.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once 'functions.php';
 require_once 'database.php';
 require_once 'ajax-handlers.php';

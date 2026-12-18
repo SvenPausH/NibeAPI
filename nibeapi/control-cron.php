@@ -25,7 +25,7 @@ $options = getopt('', ['debug', 'dry-run', 'rule:', 'now:']);
 $debugMode = isset($options['debug']) || isset($options['dry-run']) || isset($options['now']);
 $dryRun = isset($options['dry-run']);
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/selections.php';
@@ -47,7 +47,7 @@ if (!USE_DB) {
     exit(1);
 }
 if (!controlSetting('CONTROL_ENABLED', true)) {
-    ctlOut('Steuerung ist in der config.php deaktiviert (CONTROL_ENABLED = false)', 'WARNING');
+    ctlOut('Steuerung ist in den Einstellungen deaktiviert (CONTROL_ENABLED = false)', 'WARNING');
     exit(0);
 }
 

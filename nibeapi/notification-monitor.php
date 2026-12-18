@@ -6,7 +6,8 @@
  * NEU: Schreibt Datenpunkte in InfluxDB
  * 
  * Verwendung:
- * 1. Konfiguration in config.php anpassen
+ * 1. Konfiguration auf der Seite Einstellungen (einstellungen.php) anpassen
+ *    (ohne Datenbank: in der config.php)
  * 2. Cronjob einrichten: * * * * * /usr/bin/php /pfad/zu/notification-monitor.php
  * 3. Oder manuell testen: php notification-monitor.php
  * 
@@ -59,7 +60,7 @@ function consoleLog($message, $data = null, $type = 'INFO') {
 }
 
 // Konfiguration laden
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/influxdb.php'; // NEU!
@@ -100,7 +101,7 @@ if ($dryRunMode) {
 if (!defined('NOTIFY_EMAIL_ENABLED') && !defined('NOTIFY_TELEGRAM_ENABLED')) {
     consoleLog("Keine Benachrichtigungsmethode konfiguriert", null, 'ERROR');
     debugLog("Notification Monitor: Keine Benachrichtigungsmethode konfiguriert", null, 'ERROR');
-    echo "\nERROR: Bitte konfigurieren Sie E-Mail oder Telegram in config.php\n";
+    echo "\nERROR: Bitte konfigurieren Sie E-Mail oder Telegram auf der Seite Einstellungen\n";
     echo "Beispiel-Konfiguration:\n";
     echo "  define('NOTIFY_EMAIL_ENABLED', true);\n";
     echo "  define('NOTIFY_TELEGRAM_ENABLED', true);\n\n";
@@ -138,7 +139,7 @@ try {
     
     if ($checkBy !== 'CRON') {
         consoleLog("ABBRUCH: Monitor ist auf '{$checkBy}' konfiguriert, nicht auf 'CRON'", null, 'WARNING');
-        consoleLog("Bitte setzen Sie in config.php: define('NOTIFICATIONS_CHECK_BY', 'CRON');", null, 'INFO');
+        consoleLog("Bitte auf der Seite Einstellungen 'Alarme prüfen durch' auf 'Cronjob' stellen.", null, 'INFO');
         exit(0);
     }
     
@@ -558,7 +559,7 @@ function testEmail() {
     
     if (!defined('NOTIFY_EMAIL_ENABLED') || NOTIFY_EMAIL_ENABLED !== true) {
         consoleLog("E-Mail ist NICHT aktiviert", null, 'ERROR');
-        echo "\nBitte setzen Sie in config.php:\n";
+        echo "\nBitte auf der Seite Einstellungen aktivieren (ohne Datenbank in config.php):\n";
         echo "  define('NOTIFY_EMAIL_ENABLED', true);\n\n";
         return false;
     }
@@ -623,7 +624,7 @@ function testTelegram() {
     
     if (!defined('NOTIFY_TELEGRAM_ENABLED') || NOTIFY_TELEGRAM_ENABLED !== true) {
         consoleLog("Telegram ist NICHT aktiviert", null, 'ERROR');
-        echo "\nBitte setzen Sie in config.php:\n";
+        echo "\nBitte auf der Seite Einstellungen aktivieren (ohne Datenbank in config.php):\n";
         echo "  define('NOTIFY_TELEGRAM_ENABLED', true);\n\n";
         return false;
     }
@@ -646,7 +647,7 @@ function testTelegram() {
         echo "  1. Telegram öffnen\n";
         echo "  2. Nach @BotFather suchen\n";
         echo "  3. /newbot eingeben und Anweisungen folgen\n";
-        echo "  4. Token kopieren und in config.php eintragen\n\n";
+        echo "  4. Token kopieren und auf der Seite Einstellungen eintragen\n\n";
         return false;
     }
     
@@ -656,7 +657,7 @@ function testTelegram() {
         echo "  1. Telegram öffnen\n";
         echo "  2. Nach @userinfobot suchen\n";
         echo "  3. Bot starten - er zeigt Ihre Chat-ID\n";
-        echo "  4. Chat-ID in config.php eintragen\n\n";
+        echo "  4. Chat-ID auf der Seite Einstellungen eintragen\n\n";
         return false;
     }
     
@@ -702,7 +703,7 @@ function testInfluxDB() {
     
     if (!defined('INFLUX_ENABLED') || INFLUX_ENABLED !== true) {
         consoleLog("InfluxDB ist NICHT aktiviert", null, 'ERROR');
-        echo "\nBitte setzen Sie in config.php:\n";
+        echo "\nBitte auf der Seite Einstellungen aktivieren (ohne Datenbank in config.php):\n";
         echo "  define('INFLUX_ENABLED', true);\n\n";
         return false;
     }

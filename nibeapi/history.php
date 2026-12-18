@@ -9,7 +9,7 @@ header('Content-Type: text/html; charset=utf-8');
 mb_internal_encoding('UTF-8');
 
 // Konfiguration und Funktionen einbinden
-require_once 'config.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once 'functions.php';
 require_once 'database.php';
 
