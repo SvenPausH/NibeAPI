@@ -1,0 +1,9 @@
+# Eigene Zugangsdaten nie ins Repository hochladen
+.env
+nibeapi/config.php
+
+# Logs und Build-Ausgaben
+logs/
+*.log
+dist/
+*.patch

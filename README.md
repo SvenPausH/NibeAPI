@@ -5,6 +5,10 @@ Anzeige der Datenpunkte über die REST API.
 Wenn das Schreiben erlaubt ist, können die Daten auch geändert werden. 
 Das Ändern wird immer, angeboten, egal, ob das Ändern in der Steuerung erlaubt wurde oder nicht.
 
+## Docker
+NibeAPI gibt es auch als fertiges Docker-Image inkl. Datenbank und Hintergrund-Aufgaben.
+Anleitung: [DOCKER.md](DOCKER.md)
+
 ## Einrichten der lokalen REST API 
 Ihr stellt euch vor eure WP und klickt euch zu Menüpunkt 7.5.15
 

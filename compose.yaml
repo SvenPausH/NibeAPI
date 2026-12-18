@@ -1,0 +1,44 @@
+# NibeAPI mit Docker Compose
+#
+#   1. .env.example nach .env kopieren und anpassen
+#   2. docker compose up -d
+#   3. Browser: http://<IP-des-Docker-Hosts>:8080
+#
+# Update auf neue Version:  docker compose pull && docker compose up -d
+
+services:
+  nibeapi:
+    image: ghcr.io/svenpaush/nibeapi:latest
+    container_name: nibeapi
+    restart: unless-stopped
+    ports:
+      - "${NIBEAPI_PORT:-8080}:80"
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_NAME: nibeapi
+      DB_USER: nibeapi
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    container_name: nibeapi-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: nibeapi
+      MARIADB_USER: nibeapi
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss in der .env gesetzt sein}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

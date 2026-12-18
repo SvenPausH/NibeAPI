@@ -1,0 +1,14 @@
+# Für die Entwicklung: baut das Image aus dem lokalen Code und bindet den Ordner
+# nibeapi/ live ein – Änderungen an PHP/JS/CSS sind nach einem Browser-Reload sichtbar.
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+
+services:
+  nibeapi:
+    image: nibeapi:dev
+    build: .
+    volumes:
+      - ./nibeapi:/var/www/html
+      - ./docker/config.php:/var/www/html/config.php:ro
+    environment:
+      DEBUG_MODE: "true"
