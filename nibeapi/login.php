@@ -1,7 +1,7 @@
 <?php
 /**
  * Anmeldung
- * login.php v3.6.0
+ * login.php
  */
 
 define('NIBE_NO_AUTH', true); // diese Seite selbst ist ohne Anmeldung erreichbar

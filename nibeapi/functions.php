@@ -53,7 +53,7 @@ function fetchApiData($url, $apiKey = '', $username = '', $password = '') {
     $headers = [
         'Accept: application/json',
         'Content-Type: application/json',
-        'Accept-Language: de-DE,de;q=0.9',
+        nibeApiLanguageHeader(),
         'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     ];
     
@@ -170,7 +170,8 @@ function resetNotifications($deviceId) {
         
         $headers = [
             'Accept: application/json',
-            'Content-Type: application/json'
+            'Content-Type: application/json',
+            nibeApiLanguageHeader()
         ];
         
         if (!empty(API_USERNAME) && !empty(API_PASSWORD)) {

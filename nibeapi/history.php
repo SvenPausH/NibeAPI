@@ -18,7 +18,7 @@ if (!USE_DB) {
     die('Datenbank-Funktionen sind deaktiviert. Bitte aktivieren Sie USE_DB in der config.php');
 }
 
-$version = '3.4.22';
+$version = NIBEAPI_VERSION;
 
 // Pagination Parameter
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;

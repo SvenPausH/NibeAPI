@@ -1,7 +1,7 @@
 <?php
 /**
  * Notifications-Seite für Nibe API Dashboard
- * notifications.php - Version 3.4.00
+ * notifications.php
  */
 
 // WICHTIG: AJAX-Handler ZUERST laden (beendet bei AJAX mit exit)
@@ -21,7 +21,7 @@ if (!USE_DB) {
     die('Datenbank-Funktionen sind deaktiviert. Bitte aktivieren Sie USE_DB in der config.php');
 }
 
-$version = '3.4.00';
+$version = NIBEAPI_VERSION;
 
 // Devices laden
 $devices = getAllDevices();

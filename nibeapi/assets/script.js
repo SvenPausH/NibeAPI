@@ -1,5 +1,5 @@
 /**
- * JavaScript für Nibe API Dashboard - Version 3.4.01
+ * JavaScript für Nibe API Dashboard
  * assets/script.js - MEMORY OPTIMIERT
  * 
  * WICHTIG: Diese Datei gehört nach assets/script.js (NICHT in config.php!)

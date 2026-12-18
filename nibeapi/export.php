@@ -1,7 +1,7 @@
 <?php
 /**
  * Datenpunkt-Export als JSON
- * export.php v1.1
+ * export.php
  *
  * Aufruf: export.php?deviceId=X
  * Liefert alle aktuellen Datenpunkte als JSON-Download.

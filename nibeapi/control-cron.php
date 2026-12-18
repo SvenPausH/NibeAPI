@@ -1,7 +1,7 @@
 <?php
 /**
  * Steuerungs-Cronjob
- * control-cron.php v3.5.0
+ * control-cron.php
  *
  * Wertet alle aktiven Regeln aus (Zeitfenster, Wochentage, Bedingungen) und sendet
  * Werte an die Anlage - aber nur dann, wenn sich der Wert tatsächlich ändern muss.
@@ -46,7 +46,7 @@ if (!USE_DB) {
     ctlOut('Die Steuerung benötigt die Datenbank (USE_DB = true)', 'ERROR');
     exit(1);
 }
-if (!controlSetting('CONTROL_ENABLED', true)) {
+if (!controlSetting('CONTROL_ENABLED', false)) {
     ctlOut('Steuerung ist in den Einstellungen deaktiviert (CONTROL_ENABLED = false)', 'WARNING');
     exit(0);
 }

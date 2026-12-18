@@ -1,7 +1,7 @@
 <?php
 /**
  * InfluxDB Integration für Nibe API Dashboard
- * influxdb.php - Version 1.0
+ * influxdb.php
  * 
  * Schreibt Datenpunkte in InfluxDB v2.x
  */

@@ -1,7 +1,7 @@
 <?php
 /**
  * Steuerungs-Engine (Regeln mit Zeitfenster, Bedingungen und Aktionen)
- * control-engine.php v3.5.0
+ * control-engine.php
  *
  * Wird vom Cronjob (control-cron.php) UND von der Web-Oberfläche (steuerung.php,
  * Live-Vorschau) verwendet, damit beide exakt dieselbe Auswertung machen.
@@ -744,7 +744,7 @@ function controlSendWrites($deviceId, array $items) {
         ];
     }
 
-    $headers = ['Accept: application/json', 'Content-Type: application/json'];
+    $headers = ['Accept: application/json', 'Content-Type: application/json', nibeApiLanguageHeader()];
     if (!empty(API_USERNAME) && !empty(API_PASSWORD)) {
         $headers[] = 'Authorization: Basic ' . base64_encode(API_USERNAME . ':' . API_PASSWORD);
     } elseif (!empty(API_KEY)) {

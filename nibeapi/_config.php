@@ -1,7 +1,7 @@
 <?php
 /**
  * API Konfigurationsdatei – Vorlage
- * Dateiname: config.php v3.6.0  (diese Datei nach config.php kopieren)
+ * Dateiname: config.php  (diese Datei nach config.php kopieren)
  *
  * MIT DATENBANK (USE_DB = true, empfohlen):
  *   Es genügt, unten den Abschnitt DATENBANK KONFIGURATION auszufüllen.
@@ -78,7 +78,7 @@ define('NOTIFICATIONS_CHECK_BY', 'CRON'); // 'CRON' oder 'WEB'
 // ============================================================================
 
 // Steuerung aktivieren/deaktivieren (false = der Cronjob sendet nichts mehr)
-define('CONTROL_ENABLED', true);
+define('CONTROL_ENABLED', false);
 
 // Wenn die Steuerung einen Wert gesendet hat, der Wert aber nicht übernommen wurde
 // (oder die Anlage ihn sofort zurücksetzt), wird derselbe Wert frühestens nach
@@ -262,7 +262,7 @@ define('CACHE_DURATION', 300); // in Sekunden (5 Minuten)
 // SPRACHEINSTELLUNGEN
 // ============================================================================
 
-define('LANGUAGE', 'de');
+define('LANGUAGE', 'de'); // Sprache der Antworten der Wärmepumpe: de, en, sv, nb, da, fi, nl, fr, it, es, pl, cs, ...
 define('TIMEZONE', 'Europe/Berlin');
 
 // ============================================================================

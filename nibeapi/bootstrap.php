@@ -1,7 +1,7 @@
 <?php
 /**
  * Startdatei – wird von allen Seiten und Cronjobs als erstes geladen
- * bootstrap.php v3.6.0
+ * bootstrap.php
  *
  * 1. config.php       Datenbank-Zugang (ohne Datenbank: alle Einstellungen wie bisher)
  * 2. settings.php     lädt alle übrigen Einstellungen aus der Datenbank bzw. übernimmt
@@ -21,6 +21,7 @@ if (!is_file(__DIR__ . '/config.php')) {
     exit($msg);
 }
 
+require_once __DIR__ . '/version.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/settings.php';
 nibeSettingsInit();

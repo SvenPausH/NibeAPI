@@ -21,7 +21,10 @@ Danach ist die Oberfläche unter `http://<IP-des-Docker-Hosts>:8080` erreichbar.
 Beim ersten Start passiert automatisch:
 - MariaDB wird gestartet, die Tabellen werden angelegt (inkl. Update 3.5.0)
 - Steuerung (`control-cron.php`) und Alarm-Überwachung (`notification-monitor.php`)
-  laufen jede Minute im Hintergrund – ein Cronjob ist nicht nötig
+  laufen jede Minute im Hintergrund, jeweils zur vollen Minute und unabhängig voneinander –
+  ein Cronjob ist nicht nötig. `notification-monitor.php` aktualisiert dabei auch die Datenpunkte
+  in der Datenbank und schreibt nach InfluxDB.
+- Die Steuerung ist anfangs ausgeschaltet und wird unter Einstellungen → Steuerung eingeschaltet.
 
 Logs ansehen: `docker compose logs -f nibeapi`
 
@@ -56,7 +59,7 @@ Nur in der `.env` (bzw. `compose.yaml`) änderbar, weil ohne sie die Datenbank n
 | `NIBEAPI_PORT` | `8080` | Port der Weboberfläche |
 | `TZ` | `Europe/Berlin` | Zeitzone des Containers |
 | `CRON_ENABLED` | `true` | Hintergrund-Aufgaben im Container ausführen |
-| `CRON_INTERVAL` | `60` | Abstand der Hintergrund-Aufgaben in Sekunden |
+| `CRON_INTERVAL` | `60` | Takt der Hintergrund-Aufgaben in Sekunden (Start jeweils zur vollen Minute) |
 | `DB_AUTO_INIT` | `true` | Tabellen beim Start automatisch anlegen/aktualisieren |
 | `DB_PORT` | – | Port der Datenbank, falls nicht 3306 |
 
@@ -110,6 +113,9 @@ Der Ordner `nibeapi/` wird direkt in den Container eingebunden – Änderungen s
 Browser-Reload sichtbar. Nur bei Änderungen am `Dockerfile` oder in `docker/` neu bauen (`--build`).
 
 ### Neue Version veröffentlichen
+
+Die Versionsnummer steht nur an einer Stelle: `nibeapi/version.php`. Vor dem Taggen dort erhöhen –
+passt der Tag nicht dazu, bricht der automatische Build mit einem Hinweis ab.
 
 Alles läuft automatisch über GitHub Actions (`.github/workflows/docker-publish.yml`):
 

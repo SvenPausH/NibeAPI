@@ -1,7 +1,7 @@
 <?php
 /**
  * Einstellungen
- * einstellungen.php v3.6.0
+ * einstellungen.php
  *
  * Zeigt alle Einstellungen an und speichert sie in der Datenbank (USE_DB = true).
  * Ohne Datenbank werden die Werte aus config.php nur angezeigt.
@@ -18,13 +18,13 @@ if (empty($_SESSION['nibe_csrf'])) {
 }
 $csrf = $_SESSION['nibe_csrf'];
 
-$version   = NIBE_SETTINGS_VERSION;
+$version = NIBEAPI_VERSION;
 $state     = nibeSettingsState();
 $schema    = nibeSettingsSchema();
 $fields    = nibeSettingsFields();
 $locked    = $state['locked'] ?? [];
 $canEdit   = USE_DB && empty($state['error']);
-$isDocker  = defined('NIBE_CONFIG_FROM_ENV');
+$isDocker  = nibeIsDocker();
 $e         = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 
 $current = [];

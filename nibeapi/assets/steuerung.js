@@ -1,5 +1,5 @@
 /**
- * Steuerung - Oberfläche (v3.5.0)
+ * Steuerung - Oberfläche
  * assets/steuerung.js
  */
 (function () {
@@ -138,10 +138,13 @@
         let cls = 'ok', text;
         if (!info.enabled) {
             cls = 'warn';
-            text = '⏸ Die Steuerung ist in der config.php deaktiviert (CONTROL_ENABLED = false). Der Cronjob sendet nichts.';
+            text = '⏸ Die Steuerung ist ausgeschaltet – Regeln werden nicht ausgeführt und es wird nichts an die Anlage gesendet. '
+                 + '<a href="einstellungen.php#g_control">In den Einstellungen einschalten</a>';
         } else if (!info.lastRun) {
             cls = 'warn';
-            text = '⚠ Der Cronjob <code>control-cron.php</code> hat noch nie gelaufen. Regeln werden erst ausgeführt, wenn er jede Minute aufgerufen wird (siehe „Hilfe“).';
+            text = info.docker
+                ? '⚠ <code>control-cron.php</code> ist noch nicht gelaufen. Im Container startet es automatisch jede Minute – bitte kurz warten (siehe „Hilfe“).'
+                : '⚠ Der Cronjob <code>control-cron.php</code> ist noch nie gelaufen. Regeln werden erst ausgeführt, wenn er jede Minute aufgerufen wird (siehe „Hilfe“).';
         } else {
             const min = Math.floor((info.now - info.lastRun) / 60);
             if (min >= 3) {

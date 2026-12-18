@@ -4,9 +4,11 @@
 
 FROM php:8.3-apache
 
-# Version wird von GitHub Actions beim Bauen übergeben (z.B. 3.5.1)
+# Version wird von GitHub Actions beim Bauen übergeben (z.B. 3.6.0) – nur für die Image-Beschreibung.
+# Die angezeigte Version steht in nibeapi/version.php.
 ARG VERSION=dev
-ENV NIBEAPI_VERSION=${VERSION}
+# Kennzeichen für die Anwendung: Hilfetexte für Docker statt für Cronjobs anzeigen
+ENV NIBEAPI_DOCKER=1
 LABEL org.opencontainers.image.title="NibeAPI" \
       org.opencontainers.image.description="Weboberfläche für die lokale REST API von Nibe S Wärmepumpen" \
       org.opencontainers.image.version="${VERSION}" \

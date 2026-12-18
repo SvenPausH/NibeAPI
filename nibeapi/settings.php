@@ -1,7 +1,7 @@
 <?php
 /**
  * Einstellungen
- * settings.php v3.6.0
+ * settings.php
  *
  * - Beschreibt alle Einstellungen (Typ, Standardwert, Beschriftung)
  * - Lädt die Einstellungen aus der Datenbank (Tabelle nibe_settings), wenn USE_DB = true
@@ -15,7 +15,6 @@
 
 // In der config.php bleiben nur diese Werte – ohne sie kann die Datenbank nicht erreicht werden
 const NIBE_BOOTSTRAP_KEYS = ['USE_DB', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_CHARSET'];
-const NIBE_SETTINGS_VERSION = '3.6.0';
 
 /**
  * Alle Einstellungen, gruppiert für die Einstellungsseite
@@ -71,6 +70,11 @@ function nibeSettingsSchema(): array {
                 'help'  => 'Diese Datenpunkte ändert die Wärmepumpe ständig selbst (z. B. 781 Gradminuten, 1704 Begrenzung GM). Durch Komma getrennt.'],
             'TIMEZONE' => ['type' => 'timezone', 'default' => 'Europe/Berlin',
                 'label' => 'Zeitzone', 'help' => 'Beispiel: Europe/Berlin'],
+            'LANGUAGE' => ['type' => 'select', 'default' => 'de', 'options' => nibeSettingsLanguages(),
+                'label' => 'Sprache der Wärmepumpe',
+                'help'  => 'In dieser Sprache liefert die Wärmepumpe die Bezeichnungen der Datenpunkte und die Alarmtexte. '
+                         . 'Ohne passende Sprache antwortet sie auf Englisch. Gespeicherte Bezeichnungen werden beim nächsten '
+                         . 'Durchlauf des Cronjobs (bzw. beim Öffnen der Übersicht im Web-Modus) übernommen.'],
         ]],
 
         'notify' => ['title' => 'Alarme & Benachrichtigungen', 'icon' => '🔔', 'fields' => [
@@ -78,7 +82,10 @@ function nibeSettingsSchema(): array {
                 'options' => ['CRON' => 'Cronjob / Hintergrund-Aufgabe', 'WEB' => 'Webseite (nur solange sie geöffnet ist)'],
                 'label' => 'Alarme prüfen durch', 'help' => 'Bei Docker immer „Cronjob“ – die Hintergrund-Aufgabe läuft dort automatisch.'],
             'NOTIFICATIONS_CHECK_INTERVAL' => ['type' => 'int', 'default' => 300, 'min' => 0, 'max' => 86400,
-                'label' => 'Prüf-Intervall (Sekunden)', 'help' => '0 = deaktiviert.'],
+                'label' => 'Prüf-Intervall (Sekunden)',
+                'help'  => 'Bei „Webseite“: wie oft die geöffnete Seite prüft. Bei „Cronjob“ gibt der Cronjob den Takt vor '
+                         . '(empfohlen jede Minute, bei Docker automatisch) – dann erscheint die Warnung „Cronjob läuft nicht“, '
+                         . 'wenn die letzte Aktualisierung länger als doppelt so lange zurückliegt. Auch die Alarm-Seite lädt in diesem Takt neu.'],
             'NOTIFY_MIN_SEVERITY' => ['type' => 'select', 'default' => 1, 'cast' => 'int',
                 'options' => [0 => 'Info', 1 => 'Warnung', 2 => 'Alarm', 3 => 'Kritisch'],
                 'label' => 'Benachrichtigen ab', 'help' => 'Meldungen mit geringerer Wichtigkeit werden nicht verschickt.'],
@@ -117,8 +124,9 @@ function nibeSettingsSchema(): array {
         ]],
 
         'control' => ['title' => 'Steuerung', 'icon' => '⚙️', 'fields' => [
-            'CONTROL_ENABLED' => ['type' => 'bool', 'default' => true,
-                'label' => 'Steuerung aktiv', 'help' => 'Ausgeschaltet sendet die Hintergrund-Aufgabe keine Werte mehr an die Anlage.'],
+            'CONTROL_ENABLED' => ['type' => 'bool', 'default' => false,
+                'label' => 'Steuerung aktiv',
+                'help'  => 'Erst einschalten, wenn die Regeln unter „Steuerung“ fertig sind. Ausgeschaltet werden keine Werte an die Anlage gesendet.'],
             'CONTROL_RESEND_MINUTES' => ['type' => 'int', 'default' => 10, 'min' => 0, 'max' => 1440,
                 'label' => 'Erneut senden nach (Minuten)',
                 'help'  => 'Wurde ein Wert nicht übernommen, wird er frühestens nach dieser Zeit erneut gesendet. 0 = sofort.'],
@@ -176,6 +184,45 @@ function nibeSettingsFields(): array {
         }
     }
     return $fields;
+}
+
+/** Sprachen für die Antworten der Wärmepumpe: Code => [Anzeigename, Accept-Language] */
+function nibeSettingsLanguageList(): array {
+    return [
+        'de' => ['Deutsch', 'de-DE'],
+        'en' => ['English', 'en-GB'],
+        'sv' => ['Svenska', 'sv-SE'],
+        'nb' => ['Norsk', 'nb-NO'],
+        'da' => ['Dansk', 'da-DK'],
+        'fi' => ['Suomi', 'fi-FI'],
+        'nl' => ['Nederlands', 'nl-NL'],
+        'fr' => ['Français', 'fr-FR'],
+        'it' => ['Italiano', 'it-IT'],
+        'es' => ['Español', 'es-ES'],
+        'pl' => ['Polski', 'pl-PL'],
+        'cs' => ['Čeština', 'cs-CZ'],
+        'sk' => ['Slovenčina', 'sk-SK'],
+        'sl' => ['Slovenščina', 'sl-SI'],
+        'hu' => ['Magyar', 'hu-HU'],
+        'et' => ['Eesti', 'et-EE'],
+        'lv' => ['Latviešu', 'lv-LV'],
+        'lt' => ['Lietuvių', 'lt-LT'],
+        'ru' => ['Русский', 'ru-RU'],
+    ];
+}
+
+function nibeSettingsLanguages(): array {
+    return array_map(fn($l) => $l[0], nibeSettingsLanguageList());
+}
+
+/**
+ * Accept-Language-Header für alle Anfragen an die Nibe REST API.
+ * Danach richtet sich die Sprache der Bezeichnungen und Alarmtexte in der Antwort.
+ */
+function nibeApiLanguageHeader(): string {
+    $list = nibeSettingsLanguageList();
+    $code = defined('LANGUAGE') && isset($list[LANGUAGE]) ? LANGUAGE : 'de';
+    return 'Accept-Language: ' . $list[$code][1] . ',' . $code . ';q=0.9' . ($code !== 'en' ? ',en;q=0.5' : '');
 }
 
 function nibeSettingsUpdateIntervals(): array {
@@ -620,7 +667,6 @@ function nibeSettingsInit(): void {
         'API_SSL_VERIFY'        => false,
         'CACHE_ENABLED'         => false,
         'CACHE_DURATION'        => 300,
-        'LANGUAGE'              => 'de',
     ];
     foreach ($derived as $key => $value) {
         if (!defined($key)) {
@@ -647,6 +693,11 @@ function nibeSettingsInit(): void {
     }
 }
 
+/** Läuft NibeAPI im Docker-Container? (für passende Hilfetexte) */
+function nibeIsDocker(): bool {
+    return getenv('NIBEAPI_DOCKER') === '1' || defined('NIBE_CONFIG_FROM_ENV');
+}
+
 /** Zustand für die Einstellungsseite */
 function nibeSettingsState(): array {
     return $GLOBALS['NIBE_SETTINGS_STATE'] ?? [];
@@ -659,7 +710,7 @@ function nibeSettingsState(): array {
 function nibeSettingsTestApi(string $baseUrl, string $user, string $pass, string $token, string $version = 'v1'): array {
     $url = rtrim($baseUrl, '/') . '/api/' . $version . '/devices';
     $ch = curl_init($url);
-    $headers = ['Accept: application/json'];
+    $headers = ['Accept: application/json', nibeApiLanguageHeader()];
     if ($user !== '' && $pass !== '') {
         $headers[] = 'Authorization: Basic ' . base64_encode($user . ':' . $pass);
     } elseif ($token !== '') {

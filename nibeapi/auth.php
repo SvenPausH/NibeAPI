@@ -1,7 +1,7 @@
 <?php
 /**
  * Anmeldung (optional)
- * auth.php v3.6.0
+ * auth.php
  *
  * Wird über bootstrap.php geladen. Ist LOGIN_ENABLED = true, sind alle Seiten
  * nur nach Anmeldung erreichbar. Cronjobs (Kommandozeile) sind nicht betroffen.

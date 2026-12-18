@@ -1,6 +1,6 @@
 <?php
 /**
- * AJAX-Handler v3.5.0: gespeicherte Auswahlen und Steuerung
+ * AJAX-Handler: gespeicherte Auswahlen und Steuerung
  * ajax-handlers-extra.php  (wird von ajax-handlers.php eingebunden)
  *
  * Alle verändernden Aktionen akzeptieren nur POST mit JSON-Body.
@@ -77,7 +77,8 @@ try {
                 'rules'    => controlLoadRules(),
                 'lastRun'  => controlGetLastRun(),
                 'now'      => time(),
-                'enabled'  => (bool)controlSetting('CONTROL_ENABLED', true),
+                'enabled'  => (bool)controlSetting('CONTROL_ENABLED', false),
+                'docker'   => nibeIsDocker(),
                 'devices'  => getAllDevices(),
             ]);
 

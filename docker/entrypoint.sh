@@ -11,7 +11,7 @@ USE_DB="${USE_DB:-true}"
 CRON_ENABLED="${CRON_ENABLED:-true}"
 CRON_INTERVAL="${CRON_INTERVAL:-60}"
 
-log "NibeAPI ${NIBEAPI_VERSION:-dev} startet"
+log "NibeAPI $(php -r 'require "/var/www/html/version.php"; echo NIBEAPI_VERSION;' 2>/dev/null || echo '?') startet"
 
 # ---------------------------------------------------------------------------
 # 1. Datenbank
@@ -57,19 +57,24 @@ fi
 # ---------------------------------------------------------------------------
 # 2. Hintergrund-Aufgaben (ersetzt den Cronjob)
 # ---------------------------------------------------------------------------
+# Wie ein Cronjob "* * * * *": jedes Skript läuft in einer eigenen Schleife und startet immer zur
+# vollen Minute (bei CRON_INTERVAL=60). Getrennte Schleifen, damit eine langsame Antwort der
+# Wärmepumpe bei der Steuerung die Datenpunkte/InfluxDB nicht verzögert (und umgekehrt).
+run_every() {
+    local script="$1"
+    cd /var/www/html
+    while true; do
+        now=$(date +%s)
+        sleep $(( CRON_INTERVAL - now % CRON_INTERVAL ))
+        # als www-data ausführen, damit Log-Dateien auch für Apache schreibbar bleiben
+        runuser -u www-data -- php "$script" || log "$script beendet mit Fehler"
+    done
+}
+
 if [ "$CRON_ENABLED" = "true" ]; then
-    log "Starte Hintergrund-Aufgaben (alle ${CRON_INTERVAL}s)"
-    (
-        cd /var/www/html
-        while true; do
-            start=$(date +%s)
-            # als www-data ausführen, damit Log-Dateien auch für Apache schreibbar bleiben
-            runuser -u www-data -- php control-cron.php        || log "control-cron.php beendet mit Fehler"
-            runuser -u www-data -- php notification-monitor.php || log "notification-monitor.php beendet mit Fehler"
-            elapsed=$(( $(date +%s) - start ))
-            sleep $(( CRON_INTERVAL > elapsed ? CRON_INTERVAL - elapsed : 1 ))
-        done
-    ) &
+    log "Starte Hintergrund-Aufgaben: control-cron.php und notification-monitor.php alle ${CRON_INTERVAL}s"
+    run_every control-cron.php &
+    run_every notification-monitor.php &
 fi
 
 # ---------------------------------------------------------------------------

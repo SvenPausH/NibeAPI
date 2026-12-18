@@ -23,6 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Tag passt zu nibeapi/version.php?
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          CODE=$(grep -oP "NIBEAPI_VERSION = '\K[^']+" nibeapi/version.php)
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$CODE" != "$TAG" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zu nibeapi/version.php ($CODE). Bitte version.php anpassen und neu taggen."
+            exit 1
+          fi
+
       - name: Image-Name (muss kleingeschrieben sein)
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 

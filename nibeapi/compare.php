@@ -1,7 +1,7 @@
 <?php
 /**
  * Datenpunkt-Vergleich
- * compare.php v1.1
+ * compare.php
  *
  * Importiert eine NibeAPI Export-JSON-Datei und vergleicht
  * die gespeicherten Werte mit den aktuellen API-Daten.

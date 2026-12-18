@@ -1,6 +1,6 @@
 <?php
 /**
- * AJAX Request Handler - Version 3.4.00
+ * AJAX Request Handler
  * ajax-handlers.php - KOMPLETT
  */
 
@@ -121,7 +121,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'write') {
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         
-        $headers = ['Accept: application/json', 'Content-Type: application/json'];
+        $headers = ['Accept: application/json', 'Content-Type: application/json', nibeApiLanguageHeader()];
         
         if (!empty(API_USERNAME) && !empty(API_PASSWORD)) {
             $basicAuth = base64_encode(API_USERNAME . ':' . API_PASSWORD);

@@ -20,7 +20,7 @@ require_once 'ajax-handlers.php';
 $error = null;
 $data = [];
 $dbSaveResult = null;
-$version = '3.5.0';
+$version = NIBEAPI_VERSION;
 $devices = [];
 $selectedDeviceId = 0; // Default-Wert
 
@@ -133,8 +133,10 @@ if ($checkBy === 'CRON') {
                     $expectedMinutes = round($checkInterval / 60);
                     
                     $updateWarning = [
-                        'message' => "⚠️ WARNUNG: Letzte Aktualisierung vor {$minutesAgo} Minuten (erwartet: alle {$expectedMinutes} Min.)",
-                        'details' => "Der Cronjob 'notification-monitor.php' läuft möglicherweise nicht!",
+                        'message' => "⚠️ WARNUNG: Letzte Aktualisierung durch den Cronjob vor {$minutesAgo} Minuten",
+                        'details' => nibeIsDocker()
+                            ? "Die Hintergrund-Aufgabe 'notification-monitor.php' im Container läuft möglicherweise nicht."
+                            : "Der Cronjob 'notification-monitor.php' läuft möglicherweise nicht.",
                         'lastUpdate' => $result['oldest_update'],
                         'secondsAgo' => $secondsAgo,
                         'maxAge' => $maxAge
@@ -371,15 +373,31 @@ try {
                     Letztes Update: <strong><?php echo htmlspecialchars($updateWarning['lastUpdate']); ?></strong>
                     (vor <?php echo round($updateWarning['secondsAgo'] / 60); ?> Minuten)
                 </div>
-                <div class="update-warning-actions">
-                    <a href="https://<?php echo $_SERVER['HTTP_HOST']; ?>/path/to/notification-monitor.php" 
-                       class="btn-warning" target="_blank">
-                        📋 Cronjob-Dokumentation
-                    </a>
-                    <button class="btn-warning" onclick="checkCronjobStatus()">
-                        🔄 Status prüfen
-                    </button>
-                </div>
+                <details class="update-warning-help">
+                    <summary class="btn-warning">❓ Hilfe</summary>
+                    <?php if (nibeIsDocker()): ?>
+                    <p>Im Docker-Container laufen <code>notification-monitor.php</code> und <code>control-cron.php</code>
+                       automatisch jede Minute – ein Cronjob muss nicht eingerichtet werden.</p>
+                    <ol>
+                        <li>Meldungen ansehen: <code>docker compose logs -f nibeapi</code></li>
+                        <li>Von Hand ausführen und Ausgabe ansehen:<br>
+                            <code>docker exec -u www-data nibeapi php notification-monitor.php --debug</code></li>
+                        <li>In der <code>.env</code> darf nicht <code>CRON_ENABLED=false</code> stehen.</li>
+                        <li>Unter <a href="einstellungen.php#g_notify">Einstellungen</a> muss „Alarme prüfen durch“ auf „Cronjob“ stehen.</li>
+                    </ol>
+                    <?php else: ?>
+                    <p><code>notification-monitor.php</code> und <code>control-cron.php</code> sollten per Cronjob jede Minute laufen.</p>
+                    <ol>
+                        <li>Cronjobs des Webserver-Benutzers anzeigen: <code>sudo crontab -u www-data -l</code></li>
+                        <li>Erwartete Einträge:<br>
+                            <code>* * * * * /usr/bin/php <?php echo htmlspecialchars(__DIR__); ?>/notification-monitor.php &gt;/dev/null 2&gt;&amp;1</code><br>
+                            <code>* * * * * /usr/bin/php <?php echo htmlspecialchars(__DIR__); ?>/control-cron.php &gt;/dev/null 2&gt;&amp;1</code></li>
+                        <li>Von Hand ausführen und Ausgabe ansehen:<br>
+                            <code>sudo -u www-data php <?php echo htmlspecialchars(__DIR__); ?>/notification-monitor.php --debug</code></li>
+                        <li>Unter <a href="einstellungen.php#g_notify">Einstellungen</a> muss „Alarme prüfen durch“ auf „Cronjob“ stehen.</li>
+                    </ol>
+                    <?php endif; ?>
+                </details>
             </div>
         </div>
         <?php endif; ?>
@@ -884,15 +902,6 @@ try {
             }
         });
 
-        function checkCronjobStatus() {
-            alert('Cronjob-Status prüfen:\n\n' +
-                  '1. SSH zum Server verbinden\n' +
-                  '2. Cronjob-Liste prüfen: crontab -l\n' +
-                  '3. Log-Datei prüfen: <?php echo DEBUG_LOG_FULLPATH; ?>\n' +
-                  '4. Manuell testen: php <?php echo __DIR__; ?>/notification-monitor.php --debug\n\n' +
-                  'Erwarteter Cronjob:\n' +
-                  '* * * * * /usr/bin/php <?php echo __DIR__; ?>/notification-monitor.php');
-        }
 
     </script>
 </body>

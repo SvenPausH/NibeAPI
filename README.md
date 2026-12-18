@@ -73,6 +73,11 @@ Die API wird alle 10 Sekunden gelesen. Das Update Intervall ist in der config.ph
 - ✨ Ohne Datenbank (`USE_DB = false`) funktioniert alles wie bisher über die `config.php`.
 - ✨ Optionale Anmeldung mit Benutzername und Passwort (Einstellungen → Anmeldung), mit Sperre nach 5 Fehlversuchen. Passwort vergessen: in der config.php `define('LOGIN_ENABLED', false);` eintragen (Docker: `LOGIN_ENABLED=false` in der .env), dann ist die Anmeldung abgeschaltet.
 - ✨ Docker-Image (siehe [DOCKER.md](DOCKER.md))
+- ✨ Eine gemeinsame Versionsnummer für alle Seiten (`nibeapi/version.php`).
+- ✨ Sprache der Wärmepumpe einstellbar (Einstellungen → Anzeige). In dieser Sprache liefert die Anlage die Bezeichnungen der Datenpunkte und die Alarmtexte; sie wird jetzt bei allen Anfragen an die Anlage mitgeschickt.
+- ✨ Die Steuerung ist bei neuen Installationen zunächst ausgeschaltet und wird unter Einstellungen → Steuerung eingeschaltet.
+- 🐛 `notification-monitor.php` lief nicht weiter, wenn weder E-Mail noch Telegram aktiv waren – dadurch wurden auch Datenpunkte und InfluxDB nicht mehr aktualisiert und es erschien die Warnung „Cronjob läuft nicht“.
+- 🐛 Hilfe zur Cronjob-Warnung zeigte einen toten Link; sie erklärt jetzt je nach Installation (Docker oder Cronjob), was zu prüfen ist.
 
 ### Übersicht Seite
 <img width="1427" height="779" alt="API Datenpunkte Uebersicht" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeApiUebersicht.png" />

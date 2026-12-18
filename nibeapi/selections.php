@@ -1,7 +1,7 @@
 <?php
 /**
  * Gespeicherte Datenpunkt-Auswahlen + automatische Schema-Installation
- * selections.php v3.5.0
+ * selections.php
  *
  * Eine Auswahl gehört zu einem Device (die API-IDs unterscheiden sich je nach
  * Gerätetyp) und besteht aus einem Namen und einer Liste von API-IDs.

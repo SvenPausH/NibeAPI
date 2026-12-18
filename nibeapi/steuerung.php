@@ -1,7 +1,7 @@
 <?php
 /**
  * Steuerung: Regeln mit Zeitfenster, Wochentagen, Bedingungen und Aktionen
- * steuerung.php v3.5.0
+ * steuerung.php
  *
  * Die Regeln werden hier gepflegt und vom Cronjob control-cron.php ausgeführt.
  */
@@ -28,7 +28,7 @@ try {
     $installError = $e->getMessage();
 }
 
-$version = '3.5.0';
+$version = NIBEAPI_VERSION;
 $backDeviceId = isset($_GET['deviceId']) ? (int)$_GET['deviceId'] : 0;
 $cronCommand = '* * * * * /usr/bin/php ' . __DIR__ . '/control-cron.php >/dev/null 2>&1';
 ?>
@@ -92,8 +92,15 @@ $cronCommand = '* * * * * /usr/bin/php ' . __DIR__ . '/control-cron.php >/dev/nu
     <section id="tab-help" class="ctl-section" hidden>
         <div class="ctl-help">
             <h3>So arbeitet die Steuerung</h3>
-            <p>Der Cronjob <code>control-cron.php</code> läuft jede Minute und wertet alle aktiven Regeln aus. Ein Wert wird <strong>nur gesendet, wenn er vom Zielwert abweicht</strong>.</p>
+            <p><code>control-cron.php</code> läuft jede Minute und wertet alle aktiven Regeln aus. Ein Wert wird <strong>nur gesendet, wenn er vom Zielwert abweicht</strong>.
+               Die Steuerung ist anfangs ausgeschaltet und wird unter <a href="einstellungen.php#g_control">Einstellungen → Steuerung</a> eingeschaltet.</p>
+            <?php if (nibeIsDocker()): ?>
+            <p>Im Docker-Container wird <code>control-cron.php</code> automatisch jede Minute ausgeführt – ein Cronjob ist nicht nötig.
+               Ausgabe von Hand ansehen: <code>docker exec -u www-data nibeapi php control-cron.php --dry-run</code></p>
+            <?php else: ?>
+            <p>Dafür wird dieser Cronjob benötigt (z. B. mit <code>sudo crontab -u www-data -e</code> eintragen):</p>
             <pre><?php echo htmlspecialchars($cronCommand); ?></pre>
+            <?php endif; ?>
 
             <h3>Aufbau einer Regel</h3>
             <ol>

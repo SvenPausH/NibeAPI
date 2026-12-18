@@ -1,7 +1,7 @@
 <?php
 /**
  * Nibe Notification Monitor - Cronjob Script mit InfluxDB Support
- * notification-monitor.php v2.0
+ * notification-monitor.php
  * 
  * NEU: Schreibt Datenpunkte in InfluxDB
  * 
@@ -120,10 +120,10 @@ consoleLog("Konfiguration:", [
     'Cooldown' => (defined('NOTIFY_COOLDOWN_MINUTES') ? NOTIFY_COOLDOWN_MINUTES : 5) . ' Minuten'
 ], 'INFO');
 
+// Auch ohne E-Mail/Telegram weiterlaufen: Der Monitor aktualisiert außerdem die Datenpunkte,
+// speichert Alarme in der Datenbank und schreibt nach InfluxDB.
 if (!$emailEnabled && !$telegramEnabled) {
-    consoleLog("Alle Benachrichtigungen deaktiviert - beende Monitor", null, 'WARNING');
-    debugLog("Notification Monitor: Alle Benachrichtigungen deaktiviert", null, 'INFO');
-    exit(0);
+    consoleLog("E-Mail und Telegram sind aus - Alarme werden nur gespeichert, nicht versendet", null, 'INFO');
 }
 
 // ============================================================================
@@ -411,7 +411,9 @@ try {
     consoleLog("\n[5/5] Benachrichtigungen versenden...", null, 'INFO');
     
     // Benachrichtigungen versenden
-    if (!empty($notificationsToSend)) {
+    if (!empty($notificationsToSend) && !$emailEnabled && !$telegramEnabled) {
+        consoleLog("  ⊘ " . count($notificationsToSend) . " neue Meldung(en) - nicht versendet, E-Mail und Telegram sind aus", null, 'INFO');
+    } elseif (!empty($notificationsToSend)) {
         if ($dryRunMode) {
             consoleLog("  DRY-RUN: " . count($notificationsToSend) . " Benachrichtigung(en) würden gesendet", null, 'WARNING');
             foreach ($notificationsToSend as $item) {
