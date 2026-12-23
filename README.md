@@ -1,98 +1,116 @@
-# NibeAPI 
-Nibe REST API für Nibe S Geräte
+# NibeAPI – Weboberfläche für die lokale REST API der Nibe S-Serie Wärmepumpen
 
-Anzeige der Datenpunkte über die REST API.
-Wenn das Schreiben erlaubt ist, können die Daten auch geändert werden. 
-Das Ändern wird immer, angeboten, egal, ob das Ändern in der Steuerung erlaubt wurde oder nicht.
+**Nibe Wärmepumpe lokal auslesen, aufzeichnen und steuern, ohne Cloud und ohne myUplink.** NibeAPI ist eine selbst gehostete Weboberfläche (PHP, MariaDB, **Docker**) für die lokale REST API der **Nibe S-Serie**.
+Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme per E-Mail oder Telegram, schreibt nach **InfluxDB** und kann die Wärmepumpe über eigene Regeln steuern.
 
-## Docker
-NibeAPI gibt es auch als fertiges Docker-Image inkl. Datenbank und Hintergrund-Aufgaben.
-Anleitung: [DOCKER.md](DOCKER.md)
+> 🇬🇧 **English:** Self-hosted web interface for the local REST API of Nibe S-series heat pumps. Browse and edit all data points, log changes, get alarm notifications by e-mail or Telegram, export to InfluxDB (Grafana) and automate your heat pump with time- and condition-based rules. Runs with Docker (amd64/arm64) or on any PHP web server. No cloud, no myUplink. The user interface is in German.
 
-## Einrichten der lokalen REST API 
-Ihr stellt euch vor eure WP und klickt euch zu Menüpunkt 7.5.15
+![NibeAPI: Übersicht aller Datenpunkte einer Nibe Wärmepumpe](NibeApiUebersicht.png)
 
-* Schieberegler oben auf anstellen
-* Benutzername: den braucht Ihr dann für die Anmeldung am REST-Server
-* Passwort: siehe Benutzername
-* IP-Adressenbeschränkung: Vielleicht dem ein oder andern schon von den Modbus TCP Settings bekannt, es kann durchaus sinnvoll sein, hier den Zugriff auf die IP einzuschränken, von der Ihr dann auch auf REST zugreift
-* Vertrauensw. IP: Die IP-Adresse des Gerätes, von dem Ihr auf die REST API zugreifen wollt, falls ihr die Adressenbeschränkung aktiviert habt
-* Nur Lesen von REST API: Sollte man für initiale Tests erstmal anschalten, falls man später bestimmte Werte auch schreiben will, muss man den Teil deaktivieren
+## Inhalt
 
+[Funktionen](#funktionen) · [Unterstützte Geräte](#unterstützte-geräte) · [REST API einschalten](#1-rest-api-an-der-wärmepumpe-einschalten) · [Docker](#2a-installation-mit-docker-empfohlen) · [Webserver](#2b-installation-auf-einem-webserver-mit-php) · [Screenshots](#screenshots) · [Sicherheit](#sicherheit) · [Mitmachen](#mitmachen)
 
-Für die Ausführung wird ein Webserver mit PHP benötigt.
-Kopiert den Inhalt des Ordners nibeapi in ein Verzeichnis des Webservers und kopiert dort _config.php nach config.php.
+## Funktionen
 
-Mit Datenbank (empfohlen) genügt es, in der config.php den Datenbank-Zugang einzutragen. Alle weiteren Werte werden
-beim ersten Aufruf in die Datenbank übernommen und danach auf der Seite **🔧 Einstellungen** gepflegt.
-Ohne Datenbank müssen in der config.php mindestens diese Parameter angepasst werden:
+- **Alle Datenpunkte** der Anlage mit Filter, Sortierung und speicherbaren Auswahlen, inklusive API-ID und Modbus-ID
+- **Werte ändern** direkt im Browser, wenn das Schreiben an der Wärmepumpe erlaubt ist
+- **Historie** aller schreibbaren Werte: Was wurde wann geändert, von NibeAPI, von einer Regel oder an der Anlage bzw. in der App? Mit Rückgängig-Funktion
+- **Steuerung mit Regeln** (WENN/DANN/SONST) nach Uhrzeit, Wochentag und beliebigen Datenpunkten, mit Hysterese, Haltezeit und Probelauf
+- **Alarme** anzeigen und per **E-Mail** oder **Telegram** melden
+- **InfluxDB** 1.x und 2.x, z. B. für Auswertungen mit Grafana
+- **Mehrere Geräte** an einer Installation
+- **Export und Vergleich** von Datenpunkten (JSON), Import der Nibe-Logdateien
+- Einstellungen im Browser, optionale Anmeldung mit Passwort
 
-* API_IP        IP Adresse der Nibe Steuerung.
-* API_PORT      Port der Nibe API in der Regel 8443.
-* API_USERNAME  wird in der Nibesteuerung festgelegt
-* API_PASSWORD  wird in der Nibesteuerung festgelegt
+## Unterstützte Geräte
 
-Wenn die Datenbank genutzt werden soll, müssen noch die Anpassungen für die Maria oder MySQL Datenbank gemacht werden. 
-Die Datenbankstruktur findet ihr in der Datei init_db_nibeapi.sql
+Nibe Geräte der **S-Serie** mit lokaler REST API (Menü 7.5.15). Dazu gehören je nach Softwarestand z. B. SMO S40, VVM S320/S325/S500, S1155/S1255, S1156/S1256 und S735.
+Entwickelt wird mit einem **VVM S320** und einer **S2125**.
 
-Um die Übersichtlichkeit zu erhöhen, liegen nun alle Dateien im Ordner nibeapi.
+Fehlt das Menü 7.5.15, bitte zuerst die Software der Wärmepumpe aktualisieren. Geräte der **F-Serie** (auch SMO 20 und SMO 40) haben diese Schnittstelle nicht.
 
-### Version 3 ist eine Datenbankfunktion dazu gekommen.
-In die Datenbank werden alle schrei baren Datenpunkte geschrieben. 
-Wenn sich ein Wert ändert, wird diese mit Zeitstempel in die Logtabelle geschrieben.
-Wird ein Wert mit NibeApi geändert, ist dieser Wert mit markiert.
-So kann unterschieden werden ein Wert mit der Anwendung oder an der Steuerung bzw. mit der App geändert wurde.
-Nibe ändert schreibbare Werte auch selbst. Bei mir sind es 2 Werte mit Gradminuten. Diese können mit dem Parameter NO_DB_UPDATE_APIID ausgeschlossen werden, damit das Log nicht unnötig voll läuft.
-Die API wird alle 10 Sekunden gelesen. Das Update Intervall ist in der config.php einstellbar.
+Läuft NibeAPI bei dir mit einem anderen Modell? Dann melde es gern über ein [Issue](https://github.com/SvenPausH/NibeAPI/issues).
 
-### Version 3.2.00
-- ✨ PHP Datei wurde in mehrere Dateien aufgeteilt, damit die Wartbarkeit verbessert wird.
-- ✨ Edit-Modal für Wertänderungen
-- ✨ History mit Undo-Funktion
-- ✨ Import-Funktion
-- ✨ Dynamisches Update-Intervall
-- ✨ Persistente Sortierung
-- 🐛 Diverse Bugfixes
+## 1. REST API an der Wärmepumpe einschalten
 
-### Version 3.4.00
-- ✨ Komplette RestApi implementiert. Mehrere Geräte werden nun berücksichtigt.
-- ✨ Historie Seite mit Filter und Sortiermöglichkeiten.
-- ✨ Alarme Seite mit Möglichkeit die Fehler zu löschen. (Die Funktion wurde wie in der Api vorgegeben implementiert, funktioniert aber nicht. Bei Nibe habe ich deshalb ein Ticket eröffnet, welches aber mit Verweis auf den Händler, der sich um die Einstellungen kümmern soll, verwiesen wurde. Leider nicht das erste Mal, dass der Support das Ticket sofort schließt.)
-- ✨ Neu Möglichkeit die Menüpunkte der einzelnen Datenpunkte in der Datenbank zu hinterlegen. Die Tabelle kann importiert und weiter gepflegt werden. Wer sich hier mit beteiligen möchte, ist herzlich eingeladen. Die Tabelle nibe_menuepunkte.sql werde ich immer mal erweitern. Evtl. kommt für einen besseren Austausch auch noch ein Im- / Export.
-- ✨ Script, das als Cronjob eingebunden werden kann, das Änderungen in der Steuerung erfasst und bei Alarmen per E-Mail oder Telegram benachrichtigt.
-- 🐛 Diverse Bugfixes
-- ! Da es eine Änderung der Datenbankstruktur gegeben hat, müssen hier diverse Tabellen und Spalten eingerichtet werden. Schaut einmal in den UpgradeGiude3.4.txt
-  
-### Version 3.5.00
-- ✨ Datenpunkt Auswahl kann gespeichert werden.
-- ✨ Steuerung Erstellung von komplexen Regeln um die Anlage zu steuern.
-  
-### Version 3.6.00
-- ✨ Neue Seite **Einstellungen**: alle Einstellungen werden im Browser gepflegt und in der Datenbank gespeichert (bei `USE_DB = true`). Mit Test der Verbindung zur Wärmepumpe.
-- ✨ Beim ersten Aufruf werden die Werte aus der bisherigen `config.php` automatisch in die Datenbank übernommen. Die alte Datei wird in `config-alt-<Datum>.php` umbenannt und durch eine kleine `config.php` ersetzt, die nur noch den Datenbank-Zugang enthält. Ist der Ordner für den Webserver nicht beschreibbar, zeigt die Einstellungsseite, was von Hand zu tun ist.
-- ✨ Ohne Datenbank (`USE_DB = false`) funktioniert alles wie bisher über die `config.php`.
-- ✨ Optionale Anmeldung mit Benutzername und Passwort (Einstellungen → Anmeldung), mit Sperre nach 5 Fehlversuchen. Passwort vergessen: in der config.php `define('LOGIN_ENABLED', false);` eintragen (Docker: `LOGIN_ENABLED=false` in der .env), dann ist die Anmeldung abgeschaltet.
-- ✨ Docker-Image (siehe [DOCKER.md](DOCKER.md))
-- ✨ Eine gemeinsame Versionsnummer für alle Seiten (`nibeapi/version.php`).
-- ✨ Sprache der Wärmepumpe einstellbar (Einstellungen → Anzeige). In dieser Sprache liefert die Anlage die Bezeichnungen der Datenpunkte und die Alarmtexte; sie wird jetzt bei allen Anfragen an die Anlage mitgeschickt.
-- ✨ Die Steuerung ist bei neuen Installationen zunächst ausgeschaltet und wird unter Einstellungen → Steuerung eingeschaltet.
-- 🐛 `notification-monitor.php` lief nicht weiter, wenn weder E-Mail noch Telegram aktiv waren – dadurch wurden auch Datenpunkte und InfluxDB nicht mehr aktualisiert und es erschien die Warnung „Cronjob läuft nicht“.
-- 🐛 Hilfe zur Cronjob-Warnung zeigte einen toten Link; sie erklärt jetzt je nach Installation (Docker oder Cronjob), was zu prüfen ist.
+Am Display der Wärmepumpe den Menüpunkt **7.5.15** öffnen:
 
-### Übersicht Seite
-<img width="1427" height="779" alt="API Datenpunkte Uebersicht" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeApiUebersicht.png" />
+| Einstellung | Bedeutung |
+|---|---|
+| Schieberegler oben | einschalten |
+| Benutzername / Passwort | frei wählen, NibeAPI meldet sich damit an |
+| IP-Adressenbeschränkung | optional, begrenzt den Zugriff auf ein Gerät (empfohlen) |
+| Vertrauensw. IP | IP-Adresse des Rechners, auf dem NibeAPI läuft |
+| Nur Lesen von REST API | für den Anfang einschalten. Zum Ändern von Werten und für die Steuerung ausschalten |
 
-### Historie Seite
-<img width="1427" height="779" alt="API historie" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeApiHistorie.png" />
+## 2a. Installation mit Docker (empfohlen)
 
-### pflegen von Menüpunkten
-<img width="1427" height="779" alt="APIMenuepunkte" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeApiMenuepunkte.png" />
+Das fertige Image enthält die Hintergrund-Aufgaben, MariaDB wird mit eingerichtet. Es läuft auf PC/Server (amd64) und Raspberry Pi 4/5 mit 64-Bit-System (arm64).
+
+```bash
+mkdir nibeapi && cd nibeapi
+curl -LO https://raw.githubusercontent.com/SvenPausH/NibeAPI/main/compose.yaml
+curl -L -o .env https://raw.githubusercontent.com/SvenPausH/NibeAPI/main/.env.example
+nano .env            # IP, Benutzer und Passwort der Wärmepumpe sowie DB_PASSWORD eintragen
+docker compose up -d
+```
+
+Danach `http://<IP-des-Docker-Hosts>:8080` öffnen. Updates, eigene Datenbank und alle Variablen: **[DOCKER.md](DOCKER.md)**
+
+## 2b. Installation auf einem Webserver mit PHP
+
+Benötigt werden PHP 8 mit cURL und PDO-MySQL sowie MariaDB oder MySQL (empfohlen).
+
+1. Den Inhalt des Ordners `nibeapi` in ein Verzeichnis des Webservers kopieren.
+2. Eine Datenbank anlegen und `nibeapi/db_nibeapi.sql` importieren. Neuere Tabellen legt NibeAPI beim ersten Aufruf selbst an, der Datenbank-Benutzer braucht dafür das Recht `CREATE`.
+3. `_config.php` nach `config.php` kopieren und den Datenbank-Zugang eintragen (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+4. Seite im Browser öffnen und unter **🔧 Einstellungen** die Verbindung zur Wärmepumpe eintragen und testen.
+5. Zwei Cronjobs einrichten, für Benachrichtigungen, Historie, InfluxDB und die Steuerung:
+
+```
+* * * * * /usr/bin/php /pfad/zu/nibeapi/notification-monitor.php >/dev/null 2>&1
+* * * * * /usr/bin/php /pfad/zu/nibeapi/control-cron.php >/dev/null 2>&1
+```
+
+**Ohne Datenbank** (`USE_DB = false`) entfallen unter anderem Historie und Steuerung. In der `config.php` dann mindestens eintragen:
+
+| Parameter | Bedeutung |
+|---|---|
+| `API_BASE_URL` | Adresse der Wärmepumpe, z. B. `https://192.168.1.44:8443` |
+| `API_USERNAME`, `API_PASSWORD` | Zugang aus Menü 7.5.15 |
+
+## Gut zu wissen
+
+- NibeAPI bietet das Ändern immer an. Ob ein Wert übernommen wird, entscheidet die Wärmepumpe.
+- Manche Werte ändert die Anlage ständig selbst, z. B. die Gradminuten. Sie lassen sich mit `NO_DB_UPDATE_APIID` von der Historie ausnehmen.
+- Das Zurücksetzen von Alarmen ist nach API-Vorgabe umgesetzt, funktioniert an der Anlage aber derzeit nicht.
+- Die **Steuerung** ist nach der Installation ausgeschaltet. Regeln zuerst mit „Live prüfen“ oder `php control-cron.php --dry-run` testen. Mehr dazu: [Anleitung zur Steuerung](nibeapi/UPGRADE_3.5.0.md#steuerung)
+
+## Screenshots
+
+### Steuerung mit Regeln
+![Regelbasierte Steuerung einer Nibe Wärmepumpe](NibeSteuerung.png)
+
+### Historie
+![Historie geänderter Datenpunkte](NibeApiHistorie.png)
 
 ### Alarme
-<img width="1427" height="779" alt="APIAlarme" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeApiAlarme.png" />
+![Alarme und Benachrichtigungen der Wärmepumpe](NibeApiAlarme.png)
 
-### Steuerung
-<img width="1427" height="779" alt="APIAlarme" src="https://github.com/SvenPausH/NibeAPI/blob/main/NibeSteuerung.png" />
+### Menüpunkte pflegen
+![Zuordnung von Datenpunkten zu Menüpunkten](NibeApiMenuepunkte.png)
 
+## Sicherheit
 
+NibeAPI kann Einstellungen der Wärmepumpe ändern und gehört ins Heimnetz. Die Anmeldung unter **Einstellungen → Anmeldung** einschalten und für den Zugriff von außen ein VPN nutzen. Alle Änderungen an der Anlage erfolgen auf eigene Verantwortung.
 
+## Mitmachen
+
+Fehler und Wünsche bitte als [Issue](https://github.com/SvenPausH/NibeAPI/issues) melden. Besonders willkommen sind Ergänzungen zur Zuordnung der Menüpunkte (`Tabellenibe_menuepunkte.sql`).
+
+Alle Änderungen je Version stehen im [CHANGELOG](CHANGELOG.md).
+
+## Lizenz
+
+[GPL-3.0](LICENSE). Dies ist ein privates Projekt und steht in keiner Verbindung zu NIBE.

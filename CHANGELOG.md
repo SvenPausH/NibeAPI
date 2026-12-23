@@ -1,0 +1,45 @@
+# Änderungen
+
+## Version 3.6.00
+- ✨ Neue Seite **Einstellungen**: alle Einstellungen werden im Browser gepflegt und in der Datenbank gespeichert (bei `USE_DB = true`). Mit Test der Verbindung zur Wärmepumpe.
+- ✨ Beim ersten Aufruf werden die Werte aus der bisherigen `config.php` automatisch in die Datenbank übernommen. Die alte Datei wird in `config-alt-<Datum>.php` umbenannt und durch eine kleine `config.php` ersetzt, die nur noch den Datenbank-Zugang enthält. Ist der Ordner für den Webserver nicht beschreibbar, zeigt die Einstellungsseite, was von Hand zu tun ist.
+- ✨ Ohne Datenbank (`USE_DB = false`) funktioniert alles wie bisher über die `config.php`.
+- ✨ Optionale Anmeldung mit Benutzername und Passwort (Einstellungen → Anmeldung), mit Sperre nach 5 Fehlversuchen. Passwort vergessen: in der config.php `define('LOGIN_ENABLED', false);` eintragen (Docker: `LOGIN_ENABLED=false` in der .env), dann ist die Anmeldung abgeschaltet.
+- ✨ Docker-Image (siehe [DOCKER.md](DOCKER.md))
+- ✨ Eine gemeinsame Versionsnummer für alle Seiten (`nibeapi/version.php`).
+- ✨ Sprache der Wärmepumpe einstellbar (Einstellungen → Anzeige). In dieser Sprache liefert die Anlage die Bezeichnungen der Datenpunkte und die Alarmtexte; sie wird jetzt bei allen Anfragen an die Anlage mitgeschickt.
+- ✨ Die Steuerung ist bei neuen Installationen zunächst ausgeschaltet und wird unter Einstellungen → Steuerung eingeschaltet.
+- 🐛 `notification-monitor.php` lief nicht weiter, wenn weder E-Mail noch Telegram aktiv waren – dadurch wurden auch Datenpunkte und InfluxDB nicht mehr aktualisiert und es erschien die Warnung „Cronjob läuft nicht“.
+- 🐛 Hilfe zur Cronjob-Warnung zeigte einen toten Link; sie erklärt jetzt je nach Installation (Docker oder Cronjob), was zu prüfen ist.
+
+## Version 3.5.00
+- ✨ Datenpunkt Auswahl kann gespeichert werden.
+- ✨ Steuerung Erstellung von komplexen Regeln um die Anlage zu steuern.
+
+## Version 3.4.00
+- ✨ Komplette RestApi implementiert. Mehrere Geräte werden nun berücksichtigt.
+- ✨ Historie Seite mit Filter und Sortiermöglichkeiten.
+- ✨ Alarme Seite mit Möglichkeit die Fehler zu löschen. (Die Funktion wurde wie in der Api vorgegeben implementiert, funktioniert aber nicht. Bei Nibe habe ich deshalb ein Ticket eröffnet, welches aber mit Verweis auf den Händler, der sich um die Einstellungen kümmern soll, verwiesen wurde. Leider nicht das erste Mal, dass der Support das Ticket sofort schließt.)
+- ✨ Neu Möglichkeit die Menüpunkte der einzelnen Datenpunkte in der Datenbank zu hinterlegen. Die Tabelle kann importiert und weiter gepflegt werden. Wer sich hier mit beteiligen möchte, ist herzlich eingeladen. Die Tabelle Tabellenibe_menuepunkte.sql werde ich immer mal erweitern. Evtl. kommt für einen besseren Austausch auch noch ein Im- / Export.
+- ✨ Script, das als Cronjob eingebunden werden kann, das Änderungen in der Steuerung erfasst und bei Alarmen per E-Mail oder Telegram benachrichtigt.
+- 🐛 Diverse Bugfixes
+- ! Da es eine Änderung der Datenbankstruktur gegeben hat, müssen hier diverse Tabellen und Spalten eingerichtet werden. Schaut einmal in den [upgradeGuide3.4.txt](upgradeGuide3.4.txt)
+
+## Version 3.2.00
+- ✨ PHP Datei wurde in mehrere Dateien aufgeteilt, damit die Wartbarkeit verbessert wird.
+- ✨ Edit-Modal für Wertänderungen
+- ✨ History mit Undo-Funktion
+- ✨ Import-Funktion
+- ✨ Dynamisches Update-Intervall
+- ✨ Persistente Sortierung
+- 🐛 Diverse Bugfixes
+
+## Version 3.0
+
+Es ist eine Datenbankfunktion dazugekommen.
+In die Datenbank werden alle schreibbaren Datenpunkte geschrieben. 
+Wenn sich ein Wert ändert, wird diese mit Zeitstempel in die Logtabelle geschrieben.
+Wird ein Wert mit NibeApi geändert, ist dieser Wert mit markiert.
+So kann unterschieden werden ein Wert mit der Anwendung oder an der Steuerung bzw. mit der App geändert wurde.
+Nibe ändert schreibbare Werte auch selbst. Bei mir sind es 2 Werte mit Gradminuten. Diese können mit dem Parameter NO_DB_UPDATE_APIID ausgeschlossen werden, damit das Log nicht unnötig voll läuft.
+Die API wird alle 10 Sekunden gelesen. Das Update Intervall ist in der config.php einstellbar.
