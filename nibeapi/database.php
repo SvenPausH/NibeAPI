@@ -587,8 +587,9 @@ function deleteMenupunkt($apiId) {
 
 /**
  * Import-Daten in Datenbank schreiben
+ * Die Logdateien enthalten keine Geräte-Angabe, deshalb gehören alle Werte zum angegebenen Device.
  */
-function importLogData($fileContent, $fileName) {
+function importLogData($fileContent, $fileName, $deviceId) {
     try {
         $lines = explode("\n", $fileContent);
         $totalRecords = count($lines) - 1;
@@ -598,14 +599,20 @@ function importLogData($fileContent, $fileName) {
         
         $pdo = getDbConnection();
         
+        $deviceStmt = $pdo->prepare("SELECT deviceId FROM nibe_device WHERE deviceId = ?");
+        $deviceStmt->execute([$deviceId]);
+        if (!$deviceStmt->fetch()) {
+            throw new Exception("Das Device $deviceId ist noch nicht gespeichert. Bitte zuerst die Devices aktualisieren.");
+        }
+        
         $checkMasterStmt = $pdo->prepare("SELECT id FROM nibe_datenpunkte WHERE api_id = ?");
         $insertMasterStmt = $pdo->prepare("
             INSERT INTO nibe_datenpunkte (api_id, modbus_id, title, modbus_register_type) 
             VALUES (?, -1, ?, '-')
         ");
         $insertLogStmt = $pdo->prepare("
-            INSERT INTO nibe_datenpunkte_log (nibe_datenpunkte_id, wert, cwna, zeitstempel) 
-            VALUES (?, ?, 'I', ?)
+            INSERT INTO nibe_datenpunkte_log (deviceId, nibe_datenpunkte_id, wert, cwna, zeitstempel) 
+            VALUES (?, ?, ?, 'I', ?)
         ");
         
         for ($i = 1; $i < count($lines); $i++) {
@@ -661,7 +668,7 @@ function importLogData($fileContent, $fileName) {
             }
             
             try {
-                $insertLogStmt->execute([$datenpunktId, (int)$wert, $zeitstempel]);
+                $insertLogStmt->execute([$deviceId, $datenpunktId, (int)$wert, $zeitstempel]);
                 $importedRecords++;
             } catch (PDOException $e) {
                 $failedRecords[] = [

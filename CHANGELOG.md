@@ -1,5 +1,8 @@
 # Änderungen
 
+## Version 3.7.1
+- 🐛 Der Import von Nibe-Logdateien schlug mit MariaDB/MySQL bei jeder Zeile fehl, weil das Gerät nicht mitgespeichert wurde. Die Werte werden jetzt dem auf der Übersicht gewählten Gerät zugeordnet, der Import-Dialog zeigt es an.
+
 ## Version 3.7.0
 - ✨ Neue Seite **Datensicherung** (über Einstellungen): Datenbank mit einem Klick sichern, herunterladen und wiederherstellen. Vor dem Wiederherstellen wird die Sicherung geprüft, der Inhalt angezeigt und der jetzige Stand gesichert.
 - ✨ Automatische Sicherung täglich oder wöchentlich über den vorhandenen Cronjob `notification-monitor.php`, mit Aufbewahrungsregeln. Auf Wunsch verschlüsselt und als Kopie auf einem Server (SFTP). Fehler werden per E-Mail oder Telegram gemeldet.

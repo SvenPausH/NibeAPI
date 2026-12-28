@@ -928,7 +928,8 @@ async function processImport() {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
                 fileContent: fileContent,
-                fileName: selectedFile.name
+                fileName: selectedFile.name,
+                deviceId: currentDeviceId
             })
         });
         

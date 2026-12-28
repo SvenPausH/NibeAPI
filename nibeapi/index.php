@@ -695,6 +695,9 @@ try {
             </div>
             
             <div id="importUploadArea">
+                <?php foreach ($devices ?? [] as $d): if ((int)$d['deviceId'] === $selectedDeviceId): ?>
+                <p style="margin-bottom: 10px;">Die Werte werden dem gewählten Gerät zugeordnet: <strong><?php echo htmlspecialchars($d['name']); ?> (ID: <?php echo (int)$d['deviceId']; ?>)</strong></p>
+                <?php endif; endforeach; ?>
                 <div class="file-upload-area" id="fileUploadArea" onclick="document.getElementById('fileInput').click()">
                     <p style="font-size: 18px; margin: 10px 0;">📄 Datei auswählen oder hierher ziehen</p>
                     <p style="color: #666; font-size: 14px;">Tab-getrennte Textdatei (.txt, .csv)</p>

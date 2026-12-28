@@ -97,6 +97,16 @@ $pdo->commit();
 $before = content();
 ok(count($before['nibe_datenpunkte_log']) === 1003, 'Testdaten angelegt');
 
+section('Import von Nibe-Logdateien');
+$log = "Zeit\tTag\tId\tWert\n2026-01-01 10:00:00\tTest\t4711\t5\r\n2026-01-01 10:01:00\tTest\t4711\t-6\nkaputt\n";
+$r = importLogData($log, 'x.txt', 1);
+ok($r['importedRecords'] === 2 && count($r['failedRecords']) === 1 && $r['newMasterRecords'] === 1, 'gute Zeilen übernommen, kaputte gemeldet');
+$rows = $pdo->query("SELECT l.deviceId, l.wert FROM nibe_datenpunkte_log l JOIN nibe_datenpunkte p ON p.id = l.nibe_datenpunkte_id
+    WHERE p.api_id = 4711 AND l.cwna = 'I' ORDER BY l.wert")->fetchAll();
+ok(array_map(fn($x) => [(int)$x['deviceId'], (int)$x['wert']], $rows) === [[1, -6], [1, 5]], 'Werte gehören zum gewählten Gerät');
+throws(fn() => importLogData($log, 'x.txt', 99), 'noch nicht gespeichert', 'unbekanntes Gerät abgelehnt');
+$pdo->exec('DELETE FROM nibe_datenpunkte WHERE api_id = 4711');
+
 section('Sichern und wiederherstellen');
 $f = nibeBackupCreate('manual', '');
 $path = nibeBackupDir() . '/' . $f['name'];

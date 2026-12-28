@@ -214,14 +214,18 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'import') {
         $input = json_decode(file_get_contents('php://input'), true);
         $fileContent = $input['fileContent'] ?? null;
         $fileName = $input['fileName'] ?? 'unknown';
+        $deviceId = $input['deviceId'] ?? null;
         
         if (!$fileContent) {
             throw new Exception('Keine Datei-Inhalte erhalten');
         }
+        if (!is_numeric($deviceId)) {
+            throw new Exception('Das Device fehlt. Bitte die Seite neu laden.');
+        }
         
         debugLog("Import gestartet", ['fileName' => $fileName], 'IMPORT');
         
-        $result = importLogData($fileContent, $fileName);
+        $result = importLogData($fileContent, $fileName, (int)$deviceId);
         
         echo json_encode([
             'success' => true,
