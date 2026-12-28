@@ -411,7 +411,7 @@ function logValueChanges($datapoints, $deviceId = null) {
 /**
  * Manuell geschriebenen Wert in Log schreiben
  */
-function logManualWrite($apiId, $rawValue, $deviceId = null) {
+function logManualWrite($apiId, $rawValue, $deviceId = null, $flag = 'X') {
     try {
         $pdo = getDbConnection();
         
@@ -429,16 +429,16 @@ function logManualWrite($apiId, $rawValue, $deviceId = null) {
         
         $insertStmt = $pdo->prepare("
             INSERT INTO nibe_datenpunkte_log (deviceId, nibe_datenpunkte_id, wert, cwna, zeitstempel) 
-            VALUES (?, ?, ?, 'X', ?)
+            VALUES (?, ?, ?, ?, ?)
         ");
-        $insertStmt->execute([$deviceId, $datenpunktId, $rawValue, $zeitstempel]);
+        $insertStmt->execute([$deviceId, $datenpunktId, $rawValue, $flag, $zeitstempel]);
         
         debugLog("Manueller Schreibvorgang geloggt", [
             'deviceId' => $deviceId,
             'api_id' => $apiId,
             'datenpunkt_id' => $datenpunktId,
             'wert' => $rawValue,
-            'cwna' => 'X',
+            'cwna' => $flag,
             'zeitstempel' => $zeitstempel
         ], 'DB_LOG');
         

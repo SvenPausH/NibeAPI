@@ -493,10 +493,16 @@ function nibeSettingsImport(PDO $pdo): ?array {
                 $values[$key] = nibeSettingsParse($f, $values[$key]);
             }
         }
-        nibeSettingsSave($values);
-
         $from = in_array('config.php', $source, true) ? 'config.php'
               : (in_array('env', $source, true) ? 'env' : 'default');
+
+        // Update von 3.5: Dort war die Steuerung ohne Eintrag in der config.php eingeschaltet.
+        // Gibt es schon aktive Regeln, soll sie nach dem Update weiterlaufen.
+        if ($from === 'config.php' && $source['CONTROL_ENABLED'] === 'default' && nibeSettingsHasActiveRules($pdo)) {
+            $values['CONTROL_ENABLED'] = true;
+        }
+        nibeSettingsSave($values);
+
         $meta = [
             '_imported_at'   => date('Y-m-d H:i:s'),
             '_imported_from' => $from,
@@ -513,6 +519,15 @@ function nibeSettingsImport(PDO $pdo): ?array {
         return $meta;
     } finally {
         $pdo->query("SELECT RELEASE_LOCK('nibe_settings_import')");
+    }
+}
+
+/** Gibt es bereits aktive Regeln? (Tabelle fehlt bei neuen Installationen) */
+function nibeSettingsHasActiveRules(PDO $pdo): bool {
+    try {
+        return (bool)$pdo->query("SELECT 1 FROM `nibe_regeln` WHERE `aktiv` = 1 LIMIT 1")->fetchColumn();
+    } catch (PDOException $e) {
+        return false;
     }
 }
 

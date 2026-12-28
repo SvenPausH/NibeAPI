@@ -40,6 +40,7 @@ $cronCommand = '* * * * * /usr/bin/php ' . __DIR__ . '/control-cron.php >/dev/nu
     <title>Nibe Steuerung <?php echo $version; ?></title>
     <link rel="stylesheet" href="assets/styles.css?v=<?php echo @filemtime(__DIR__ . '/assets/styles.css'); ?>">
     <link rel="stylesheet" href="assets/steuerung.css?v=<?php echo @filemtime(__DIR__ . '/assets/steuerung.css'); ?>">
+    <link rel="stylesheet" href="assets/steuerung-formel.css?v=<?php echo @filemtime(__DIR__ . '/assets/steuerung-formel.css'); ?>">
 </head>
 <body>
 <div class="container ctl-container">
@@ -232,5 +233,6 @@ $cronCommand = '* * * * * /usr/bin/php ' . __DIR__ . '/control-cron.php >/dev/nu
 </div>
 
 <script src="assets/steuerung.js?v=<?php echo @filemtime(__DIR__ . '/assets/steuerung.js'); ?>"></script>
+<script src="assets/steuerung-formel.js?v=<?php echo @filemtime(__DIR__ . '/assets/steuerung-formel.js'); ?>"></script>
 </body>
 </html>

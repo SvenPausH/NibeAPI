@@ -1,0 +1,18 @@
+/* Steuerung - Klammer-Darstellung der WENN-Bedingungen (steuerung-formel.js) */
+
+/* Mit UND verbundene Bedingungen als gemeinsamer Kasten */
+#condRows { display: block; }
+#condRows .cond-row.grp { position: relative; margin: 0; padding: 10px 12px; background: #f5f9fd; border: 0 solid #90caf9; border-left-width: 4px; border-right-width: 1px; }
+#condRows .cond-row.grp:not(.grp-last) { border-bottom: 1px dashed #bbdefb; }
+#condRows .cond-row.grp-first { border-top-width: 1px; border-top-left-radius: 6px; border-top-right-radius: 6px; }
+#condRows .cond-row.grp-last { border-bottom-width: 1px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; margin-bottom: 12px; }
+#condRows .cond-row.grp-or { margin-top: 40px; }
+#condRows .cond-row.grp-or::before { content: "ODER"; position: absolute; top: -34px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 12px; background: #fff3e0; color: #b84300; font-size: 12px; font-weight: 700; }
+
+/* Formel */
+.ctl-formula { margin: 4px 0 12px; padding: 10px 12px; background: #f7f9fa; border-radius: 4px; font-size: 14px; line-height: 1.7; }
+.ctl-f-label { display: block; font-size: 12px; font-weight: 600; color: #555; }
+.ctl-f-cmp { font-weight: 700; white-space: nowrap; }
+.ctl-f-or { font-weight: 700; color: #b84300; }
+.ctl-f-and { font-weight: 700; color: #1565c0; }
+.ctl-f-br { font-weight: 700; font-size: 1.25em; line-height: 1; color: #1565c0; }

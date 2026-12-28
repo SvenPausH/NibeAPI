@@ -1,5 +1,12 @@
 # Änderungen
 
+## Version 3.6.2
+- ✨ Steuerung: Regel-Editor mit beschrifteten Feldern, übersichtlich auf drei Zeilen je Bedingung bzw. Aktion verteilt.
+- ✨ Steuerung: Mit UND verbundene Bedingungen stehen in einem gemeinsamen Kasten. Darunter zeigt eine Formel mit Klammern, wie die Bedingung ausgewertet wird. Auch die Regelliste zeigt die Klammern.
+- 🐛 Beim Öffnen einer Regel fehlten Name und aktueller Wert der Datenpunkte.
+- 🐛 Von einer Regel geänderte Werte wurden in der Historie als „MANUELL“ statt „REGEL“ angezeigt.
+- 🐛 Update von 3.5: War die Steuerung nicht ausdrücklich in der `config.php` eingetragen, wäre sie nach dem Update ausgeschaltet gewesen. Sind aktive Regeln vorhanden, bleibt sie jetzt eingeschaltet.
+
 ## Version 3.6.00
 - ✨ Neue Seite **Einstellungen**: alle Einstellungen werden im Browser gepflegt und in der Datenbank gespeichert (bei `USE_DB = true`). Mit Test der Verbindung zur Wärmepumpe.
 - ✨ Beim ersten Aufruf werden die Werte aus der bisherigen `config.php` automatisch in die Datenbank übernommen. Die alte Datei wird in `config-alt-<Datum>.php` umbenannt und durch eine kleine `config.php` ersetzt, die nur noch den Datenbank-Zugang enthält. Ist der Ordner für den Webserver nicht beschreibbar, zeigt die Einstellungsseite, was von Hand zu tun ist.

@@ -321,31 +321,47 @@
     }
 
     function condRowHtml(c, first) {
+        const opts = ['<', '<=', '=', '>=', '>', '!='].map(o => '<option value="' + o + '"' + (c.operator === o ? ' selected' : '') + '>' + OP_LABEL[o] + '</option>').join('');
         return `
         <div class="ctl-row cond-row">
-            ${first ? '<span class="ctl-row-label">WENN</span>'
-                    : '<select class="c-link"><option value="UND"' + (c.verknuepfung === 'UND' ? ' selected' : '') + '>UND</option><option value="ODER"' + (c.verknuepfung === 'ODER' ? ' selected' : '') + '>ODER</option></select>'}
-            <select class="c-dev">${deviceSelectHtml(c.deviceId)}</select>
-            <input type="text" inputmode="numeric" class="c-point" placeholder="API-ID" title="API-ID des Datenpunkts (Spalte „API ID“ der Übersicht)" value="${esc(c.api_id || '')}">
-            <button type="button" class="ctl-pick" title="Datenpunkt suchen (Name, API-ID, Menüpunkt)">🔍</button>
-            <select class="c-op">${['<', '<=', '=', '>=', '>', '!='].map(o => '<option value="' + o + '"' + (c.operator === o ? ' selected' : '') + '>' + OP_LABEL[o] + '</option>').join('')}</select>
-            <input type="text" inputmode="decimal" class="c-val" placeholder="Wert" value="${esc(c.vergleichswert ?? '')}">
-            <input type="text" inputmode="decimal" class="c-hyst" placeholder="Hysterese" title="Hält die Bedingung im DANN-Zustand um diesen Betrag länger wahr" value="${esc(c.hysterese ? c.hysterese : '')}">
-            <button type="button" class="ctl-del" title="Entfernen">✕</button>
-            <div class="ctl-hint"></div>
+            <div class="ctl-line">
+                ${first ? '<span class="ctl-row-label">WENN</span>'
+                        : '<select class="c-link" aria-label="Verknüpfung"><option value="UND"' + (c.verknuepfung === 'UND' ? ' selected' : '') + '>UND</option><option value="ODER"' + (c.verknuepfung === 'ODER' ? ' selected' : '') + '>ODER</option></select>'}
+                <label class="ctl-f"><span>Gerät</span><select class="c-dev">${deviceSelectHtml(c.deviceId)}</select></label>
+                <button type="button" class="ctl-del ctl-del-right" title="Bedingung entfernen">✕</button>
+            </div>
+            <div class="ctl-line">
+                <span class="ctl-f ctl-f-id"><span>API-ID</span>
+                    <button type="button" class="ctl-pick" title="Datenpunkt suchen (Name, API-ID, Menüpunkt)">🔍</button>
+                    <input type="text" inputmode="numeric" class="c-point" placeholder="z. B. 781" title="API-ID (Spalte „API ID“ der Übersicht)" value="${esc(c.api_id || '')}">
+                </span>
+                <span class="ctl-hint"></span>
+            </div>
+            <div class="ctl-line">
+                <label class="ctl-f"><span>Vergleich</span><select class="c-op">${opts}</select></label>
+                <label class="ctl-f"><span>Wert</span><input type="text" inputmode="decimal" class="c-val" value="${esc(c.vergleichswert ?? '')}"></label>
+                <label class="ctl-f"><span>Hysterese</span><input type="text" inputmode="decimal" class="c-hyst" placeholder="0" title="Hält die Bedingung im DANN-Zustand um diesen Betrag länger wahr" value="${esc(c.hysterese ? c.hysterese : '')}"></label>
+            </div>
         </div>`;
     }
 
     function actionRowHtml(a) {
         return `
         <div class="ctl-row act-row">
-            <select class="a-dev">${deviceSelectHtml(a.deviceId)}</select>
-            <input type="text" inputmode="numeric" class="a-point" placeholder="API-ID" title="API-ID eines schreibbaren Datenpunkts" value="${esc(a.api_id || '')}">
-            <button type="button" class="ctl-pick" title="Schreibbaren Datenpunkt suchen (Name, API-ID, Menüpunkt)">🔍</button>
-            <span class="ctl-eq">=</span>
-            <input type="text" inputmode="decimal" class="a-val" placeholder="Wert" value="${esc(a.wert ?? '')}">
-            <button type="button" class="ctl-del" title="Entfernen">✕</button>
-            <div class="ctl-hint"></div>
+            <div class="ctl-line">
+                <label class="ctl-f"><span>Gerät</span><select class="a-dev">${deviceSelectHtml(a.deviceId)}</select></label>
+                <button type="button" class="ctl-del ctl-del-right" title="Aktion entfernen">✕</button>
+            </div>
+            <div class="ctl-line">
+                <span class="ctl-f ctl-f-id"><span>API-ID</span>
+                    <button type="button" class="ctl-pick" title="Schreibbaren Datenpunkt suchen (Name, API-ID, Menüpunkt)">🔍</button>
+                    <input type="text" inputmode="numeric" class="a-point" placeholder="z. B. 3835" title="API-ID eines schreibbaren Datenpunkts" value="${esc(a.api_id || '')}">
+                </span>
+                <span class="ctl-hint"></span>
+            </div>
+            <div class="ctl-line">
+                <label class="ctl-f"><span>Setze auf Wert</span><input type="text" inputmode="decimal" class="a-val" value="${esc(a.wert ?? '')}"></label>
+            </div>
         </div>`;
     }
 
@@ -366,15 +382,17 @@
         const wrap = document.createElement('div');
         const first = $$('#condRows .cond-row').length === 0;
         wrap.innerHTML = condRowHtml(Object.assign({ verknuepfung: 'UND', deviceId: devices.length ? devices[0].deviceId : 0, api_id: 0, operator: '<', vergleichswert: '', hysterese: 0 }, c || {}), first);
-        $('#condRows').appendChild(wrap.firstElementChild);
-        updateHint(wrap.firstElementChild);
+        const row = wrap.firstElementChild;
+        $('#condRows').appendChild(row);
+        updateHint(row);
     }
 
     function addActionRow(zweig, a) {
         const wrap = document.createElement('div');
         wrap.innerHTML = actionRowHtml(Object.assign({ deviceId: devices.length ? devices[0].deviceId : 0, api_id: 0, wert: '' }, a || {}));
-        $(zweig === 'dann' ? '#thenRows' : '#elseRows').appendChild(wrap.firstElementChild);
-        updateHint(wrap.firstElementChild);
+        const row = wrap.firstElementChild;
+        $(zweig === 'dann' ? '#thenRows' : '#elseRows').appendChild(row);
+        updateHint(row);
     }
 
     function updateHint(row) {

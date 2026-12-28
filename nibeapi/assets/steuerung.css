@@ -110,19 +110,30 @@ pre { padding: 10px 12px; overflow-x: auto; }
 .ctl-day-presets { margin-left: 8px; display: flex; gap: 10px; }
 .ctl-link-btn { background: none; border: none; color: #1976D2; cursor: pointer; font-size: 13px; text-decoration: underline; padding: 0; }
 
-.ctl-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #eee; }
-.ctl-row-label { width: 62px; font-weight: 700; font-size: 12px; color: #555; }
-.cond-row .c-link { width: 62px; font-weight: 700; }
-.cond-row .c-dev, .act-row .a-dev { max-width: 170px; }
-.c-point, .a-point { width: 90px; }
-.c-op { width: 56px; }
-.c-val, .a-val { width: 90px; }
-.c-hyst { width: 90px; }
-.ctl-eq { font-weight: 700; }
-.ctl-del { border: none; background: #ffebee; color: #c62828; border-radius: 4px; width: 30px; height: 30px; cursor: pointer; font-size: 14px; }
+/* Zeilen im Editor: je Zeile drei Zeilen mit beschrifteten Feldern */
+.ctl-row { padding: 8px 0 10px; margin-bottom: 8px; border-bottom: 1px dashed #e0e0e0; display: flex; flex-direction: column; gap: 8px; }
+.ctl-row:last-child { border-bottom: none; }
+.ctl-line { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.ctl-row-label { width: 62px; font-weight: 700; font-size: 12px; color: #555; padding-bottom: 9px; }
+.ctl-row .c-link { width: 72px; font-weight: 700; }
+.ctl-f { display: flex; flex-direction: column; gap: 3px; }
+.ctl-f > span:first-child { font-size: 12px; font-weight: 600; color: #555; }
+.ctl-f-id { flex-direction: row; align-items: center; gap: 8px; }
+.ctl-f-id > span:first-child { min-width: 52px; }
+/* styles.css setzt für alle Felder width:100%, hier gezielt zurücknehmen */
+.ctl-form .ctl-f input[type=text], .ctl-form .ctl-f select, .ctl-form .ctl-line > select { width: auto; box-sizing: border-box; }
+.ctl-form .c-point, .ctl-form .a-point { width: 100px; }
+.ctl-form .c-op { width: 76px; }
+.ctl-form .c-val, .ctl-form .a-val, .ctl-form .c-hyst { width: 110px; }
+.ctl-form .c-dev, .ctl-form .a-dev { min-width: 190px; max-width: 100%; }
+.ctl-pick { border: none; background: #e3f2fd; border-radius: 4px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; padding: 0; }
+.ctl-pick:hover { background: #bbdefb; }
+.ctl-del { border: none; background: #ffebee; color: #c62828; border-radius: 4px; width: 32px; height: 32px; cursor: pointer; font-size: 14px; padding: 0; }
 .ctl-del:hover { background: #ffcdd2; }
-.ctl-hint { flex-basis: 100%; font-size: 12px; color: #607D8B; padding-left: 68px; min-height: 0; }
+.ctl-del-right { margin-left: auto; }
+.ctl-hint { flex: 1; min-width: 180px; font-size: 13px; color: #546E7A; align-self: center; }
 .ctl-hint:empty { display: none; }
+.ctl-hint b { color: #263238; }
 .ctl-hint.bad { color: #c62828; }
 .ctl-error { background: #ffebee; border-left: 4px solid #f44336; color: #b71c1c; padding: 10px 12px; border-radius: 4px; font-size: 14px; }
 .ctl-error[hidden], [hidden] { display: none !important; }
@@ -134,13 +145,12 @@ pre { padding: 10px 12px; overflow-x: auto; }
 
 @media (max-width: 700px) {
     .ctl-container { padding: 14px; }
-    .ctl-hint { padding-left: 0; }
+    .ctl-form .c-dev, .ctl-form .a-dev { min-width: 0; width: 100%; }
+    .ctl-line { gap: 10px; }
     .ctl-desc { margin-left: 0; }
 }
 
 /* Datenpunkt-Suche */
-.ctl-pick { border: none; background: #e3f2fd; border-radius: 4px; width: 32px; height: 32px; cursor: pointer; font-size: 15px; }
-.ctl-pick:hover { background: #bbdefb; }
 .ctl-picker-content { max-width: 760px !important; }
 .ctl-picker-search { width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 8px 0 4px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
 .ctl-picker-wrap { max-height: 50vh; overflow-y: auto; margin-top: 6px; }

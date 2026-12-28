@@ -10,3 +10,8 @@ dist/
 # Alte config.php nach Übernahme in die Datenbank (enthält Passwörter)
 nibeapi/config-alt-*.php
 *.patch
+
+# Laufzeitdateien der Tests
+tests/mock-state.json
+tests/mock-writes.log
+tests/mock-fail

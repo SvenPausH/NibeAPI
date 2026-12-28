@@ -7,3 +7,4 @@ logs
 *.json
 nibeapi/config.php
 nibeapi/config-alt-*.php
+tests
