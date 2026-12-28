@@ -84,7 +84,7 @@ jobs:
           mkdir -p dist
           zip -r "dist/nibeapi-${GITHUB_REF_NAME}.zip" nibeapi README.md LICENSE \
               -x "nibeapi/*.old" "nibeapi/*.patch"
-          cp compose.yaml dist/compose.yaml
+          cp compose.yaml compose.sqlite.yaml dist/
           cp .env.example dist/env.example
 
       - name: GitHub Release erstellen

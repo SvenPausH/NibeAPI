@@ -118,7 +118,7 @@ if ($checkBy === 'CRON') {
             // Ältestes last_updated aller Devices finden
             $stmt = $pdo->query("
                 SELECT MIN(last_updated) as oldest_update,
-                       TIMESTAMPDIFF(SECOND, MIN(last_updated), NOW()) as seconds_ago
+                       " . nibeDbSecondsSince('MIN(last_updated)') . " as seconds_ago
                 FROM nibe_device
                 WHERE last_updated IS NOT NULL
             ");

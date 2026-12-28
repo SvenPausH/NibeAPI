@@ -12,15 +12,17 @@ function getDbConnection() {
         throw new Exception('Datenbankfunktionen sind deaktiviert (USE_DB = false)');
     }
     
+    // SQLite: eine gemeinsame Verbindung je Aufruf, sonst würden sich die eigenen Schreibzugriffe blockieren
+    static $sqlite = null;
+    if ($sqlite !== null) {
+        return $sqlite;
+    }
+    
     try {
-        $dsn = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
-        $options = [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ];
-        
-        $pdo = new PDO($dsn, DB_USER, DB_PASSWORD, $options);
+        $pdo = nibeDbConnect();
+        if (nibeDbIsSqlite()) {
+            $sqlite = $pdo;
+        }
         debugLog("Datenbankverbindung erfolgreich hergestellt", null, 'DB');
         return $pdo;
         
@@ -231,7 +233,7 @@ function markNotificationReset($notificationId) {
         
         $stmt = $pdo->prepare("
             UPDATE nibe_notifications 
-            SET resetNotifications = CURRENT_TIMESTAMP
+            SET resetNotifications = NOW()
             WHERE id = ?
         ");
         $stmt->execute([$notificationId]);
@@ -255,7 +257,7 @@ function markAllNotificationsReset($deviceId) {
         
         $stmt = $pdo->prepare("
             UPDATE nibe_notifications 
-            SET resetNotifications = CURRENT_TIMESTAMP
+            SET resetNotifications = NOW()
             WHERE deviceId = ? AND resetNotifications IS NULL
         ");
         $stmt->execute([$deviceId]);

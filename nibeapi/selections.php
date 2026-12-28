@@ -22,7 +22,7 @@ function ensureExtensionTables() {
 
     $needed = ['nibe_auswahl', 'nibe_auswahl_punkte', 'nibe_regeln',
                'nibe_regel_bedingungen', 'nibe_regel_aktionen', 'nibe_regel_log'];
-    $existing = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+    $existing = nibeDbTables($pdo);
     if (!array_diff($needed, $existing)) {
         return;
     }
@@ -139,7 +139,7 @@ function saveSelection($id, $name, $deviceId, $apiIds = null) {
 
         if (is_array($apiIds)) {
             $pdo->prepare("DELETE FROM nibe_auswahl_punkte WHERE auswahl_id = ?")->execute([(int)$id]);
-            $ins = $pdo->prepare("INSERT IGNORE INTO nibe_auswahl_punkte (auswahl_id, api_id) VALUES (?, ?)");
+            $ins = $pdo->prepare(nibeDbInsertIgnore() . " INTO nibe_auswahl_punkte (auswahl_id, api_id) VALUES (?, ?)");
             foreach (array_unique(array_map('intval', $apiIds)) as $apiId) {
                 $ins->execute([(int)$id, $apiId]);
             }

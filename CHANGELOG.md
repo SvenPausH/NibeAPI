@@ -1,5 +1,14 @@
 # Änderungen
 
+## Version 3.7.0
+- ✨ Neue Seite **Datensicherung** (über Einstellungen): Datenbank mit einem Klick sichern, herunterladen und wiederherstellen. Vor dem Wiederherstellen wird die Sicherung geprüft, der Inhalt angezeigt und der jetzige Stand gesichert.
+- ✨ Automatische Sicherung täglich oder wöchentlich über den vorhandenen Cronjob `notification-monitor.php`, mit Aufbewahrungsregeln. Auf Wunsch verschlüsselt und als Kopie auf einem Server (SFTP). Fehler werden per E-Mail oder Telegram gemeldet.
+- ✨ **SQLite** als Alternative zu MariaDB/MySQL: `define('DB_TYPE', 'sqlite');` in der `config.php`, bei Docker die `compose.sqlite.yaml`. Es wird kein Datenbank-Server mehr benötigt. MariaDB/MySQL bleibt der Standard, an bestehenden Installationen ändert sich nichts.
+- ✨ Eine Sicherung passt zu beiden Datenbanken. So lässt sich eine Installation von MariaDB/MySQL nach SQLite umziehen und umgekehrt (Datensicherung → Datenbank wechseln).
+- ✨ `backup-cli.php` sichert und stellt auf der Kommandozeile wieder her.
+- ! Webserver: Für die Sicherungen braucht NibeAPI einen beschreibbaren Ordner `nibeapi/data`. Kann er nicht angelegt werden, zeigt die Seite Datensicherung die nötigen Befehle.
+- ! Docker: In der `compose.yaml` ist das Volume `nibeapi-data:/data` für die Sicherungen dazugekommen. Bitte die neue `compose.yaml` übernehmen, sonst gehen die Sicherungen bei `docker compose down` verloren.
+
 ## Version 3.6.3
 - 🐛 Einstellungen: Der Hinweis, dass die alte `config.php` nicht umbenannt werden konnte, blieb nach dem Anpassen von Hand noch 30 Tage stehen. Er verschwindet jetzt, sobald in der `config.php` nur noch der Datenbank-Zugang steht.
 

@@ -4,6 +4,7 @@
  * bootstrap.php
  *
  * 1. config.php       Datenbank-Zugang (ohne Datenbank: alle Einstellungen wie bisher)
+ *    db.php           Verbindung zu MariaDB/MySQL oder SQLite
  * 2. settings.php     lädt alle übrigen Einstellungen aus der Datenbank bzw. übernimmt
  *                     beim ersten Start die Werte aus der bisherigen config.php
  * 3. auth.php         prüft die Anmeldung, falls sie eingeschaltet ist
@@ -23,10 +24,19 @@ if (!is_file(__DIR__ . '/config.php')) {
 
 require_once __DIR__ . '/version.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/settings.php';
 nibeSettingsInit();
 
 require_once __DIR__ . '/auth.php';
 if (!defined('NIBE_NO_AUTH')) {
     nibeAuthRequire();
+}
+
+// Datenverzeichnis für Sicherungen anlegen. Klappt das nicht, erklärt es die Seite Datensicherung.
+if (USE_DB && PHP_SAPI !== 'cli') {
+    try {
+        nibeDataDir();
+    } catch (Throwable $e) {
+    }
 }

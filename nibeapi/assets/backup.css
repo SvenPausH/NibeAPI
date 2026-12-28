@@ -1,0 +1,61 @@
+/**
+ * Datensicherung
+ * assets/backup.css (ergänzt einstellungen.css)
+ */
+
+.bk-status { display: grid; grid-template-columns: 180px 1fr; gap: 6px 20px; font-size: 14px; margin: 8px 0 14px; }
+.bk-status dt { font-weight: 500; color: #333; }
+.bk-status dd { margin: 0; overflow-wrap: anywhere; }
+
+.bk-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 6px; }
+.bk-file { background: #455A64; color: #fff; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.bk-file:hover { background: #37474F; }
+.bk-file:focus-within { outline: 2px solid #2196F3; outline-offset: 2px; }
+.bk-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.bk-table { overflow-x: auto; margin-top: 12px; }
+.bk-table table { width: 100%; }
+.bk-table th { cursor: default; }
+.bk-table td { white-space: nowrap; }
+.bk-actions { text-align: right; }
+.bk-actions button { padding: 6px 12px; font-size: 13px; }
+.bk-link { margin: 0 10px; font-size: 13px; }
+.bk-empty { text-align: center; color: #757575; }
+
+.bk-inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.set-input .bk-inline select, .set-input .bk-inline input { width: auto; }
+.set-input.bk-inline { margin-top: 0; }
+.set-input.bk-inline input[type=text] { flex: 1; width: auto; max-width: 370px; }
+.set-input.bk-inline input[type=number] { width: 100px; }
+.bk-inline input[type=time] { padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+.set-input input[type=password] { margin-top: 6px; }
+.bk-keep { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; font-size: 14px; }
+.set-input .bk-keep input { width: 80px; }
+.bk-key { width: 100%; max-width: 480px; margin-top: 6px; padding: 8px; font-family: Consolas, monospace; font-size: 12px; border: 1px solid #ccc; border-radius: 4px; background: #f5f5f5; word-break: break-all; }
+
+.bk-text { font-size: 14px; line-height: 1.5; margin: 6px 0; }
+#wechsel summary { cursor: pointer; font-weight: 500; font-size: 14px; padding: 6px 0; }
+.bk-steps { margin: 6px 0 6px 22px; font-size: 14px; line-height: 1.7; }
+.bk-steps pre, .bk-steps code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+.bk-steps pre { padding: 8px 10px; }
+
+#bkDialog { margin: auto; border: none; border-radius: 8px; padding: 22px 26px; width: min(620px, 94vw); max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+#bkDialog::backdrop { background: rgba(0,0,0,0.5); }
+#bkDialog h2 { font-size: 19px; margin-bottom: 10px; }
+#bkDialog p { font-size: 14px; line-height: 1.5; margin: 8px 0; }
+#bkDialog table { width: 100%; font-size: 14px; margin: 10px 0; }
+#bkDialog th { cursor: default; }
+#bkDialog td.num, #bkDialog th.num { text-align: right; }
+#bkDialog input[type=password] { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+.bk-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 10px 0; cursor: pointer; }
+.bk-fp { font-family: Consolas, monospace; overflow-wrap: anywhere; }
+
+@media (max-width: 768px) {
+    .bk-status { grid-template-columns: 1fr; gap: 2px; }
+    .bk-status dd { margin-bottom: 8px; }
+}
+
+.set-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.set-group { min-width: 0; }
+#bkDialog table { min-width: 0; }
+#bkDialog .bk-check span { font-weight: normal; }

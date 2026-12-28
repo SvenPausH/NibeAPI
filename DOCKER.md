@@ -28,6 +28,30 @@ Beim ersten Start passiert automatisch:
 
 Logs ansehen: `docker compose logs -f nibeapi`
 
+## Ohne Datenbank-Container (SQLite)
+
+Mit `compose.sqlite.yaml` läuft nur ein einziger Container, die Datenbank ist eine Datei im Volume `nibeapi-data`.
+Die Datei als `compose.yaml` speichern und wie oben starten. `DB_PASSWORD` wird nicht gebraucht.
+
+**Von MariaDB zu SQLite wechseln:**
+
+1. Unter Einstellungen → Datensicherung auf „Jetzt sichern“ klicken und die Sicherung herunterladen.
+2. `docker compose down` ausführen. Die Daten von MariaDB bleiben im Volume `db-data` erhalten (nicht `down -v` benutzen).
+3. `compose.yaml` umbenennen, `compose.sqlite.yaml` als `compose.yaml` speichern, `docker compose up -d`.
+4. Unter Einstellungen → Datensicherung „Sicherungsdatei einspielen“ und die Datei aus Schritt 1 auswählen.
+
+Zurück geht es genauso mit der ursprünglichen `compose.yaml`.
+
+## Datensicherung
+
+Sicherungen liegen im Volume `nibeapi-data` unter `/data/backups`. Um sie in einem eigenen Ordner zu haben,
+in der `compose.yaml` `nibeapi-data:/data` durch z. B. `./data:/data` ersetzen.
+Alles Weitere steht im [README](README.md#datensicherung). Auf der Kommandozeile:
+
+```bash
+docker exec -u www-data nibeapi php backup-cli.php --list
+```
+
 ## Update auf eine neue Version
 
 ```bash
@@ -35,7 +59,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Die Daten bleiben im Docker-Volume `db-data` erhalten.
+Die Daten bleiben in den Docker-Volumes `db-data` und `nibeapi-data` erhalten. Installationen von vor 3.7.0 sollten die
+aktuelle `compose.yaml` übernehmen, darin ist das Volume `nibeapi-data` für die Sicherungen dazugekommen.
 Eine bestimmte Version statt `latest` nutzen: in der `compose.yaml` z.B. `ghcr.io/svenpaush/nibeapi:3.5.1`.
 
 ## Einstellungen
@@ -56,6 +81,7 @@ Nur in der `.env` (bzw. `compose.yaml`) änderbar, weil ohne sie die Datenbank n
 |---|---|---|
 | `DB_PASSWORD` | – | Passwort der Datenbank |
 | `USE_DB` | `true` | Datenbank verwenden |
+| `DB_TYPE` | `mysql` | `mysql` für MariaDB/MySQL oder `sqlite` |
 | `NIBEAPI_PORT` | `8080` | Port der Weboberfläche |
 | `TZ` | `Europe/Berlin` | Zeitzone des Containers |
 | `CRON_ENABLED` | `true` | Hintergrund-Aufgaben im Container ausführen |

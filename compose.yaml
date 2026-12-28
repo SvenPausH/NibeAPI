@@ -4,6 +4,8 @@
 #   2. docker compose up -d
 #   3. Browser: http://<IP-des-Docker-Hosts>:8080
 #
+# Ohne eigenen Datenbank-Container: compose.sqlite.yaml
+#
 # Update auf neue Version:  docker compose pull && docker compose up -d
 
 services:
@@ -18,6 +20,8 @@ services:
       DB_HOST: db
       DB_NAME: nibeapi
       DB_USER: nibeapi
+    volumes:
+      - nibeapi-data:/data     # Datensicherungen
     depends_on:
       db:
         condition: service_healthy
@@ -41,4 +45,5 @@ services:
       retries: 10
 
 volumes:
+  nibeapi-data:
   db-data:

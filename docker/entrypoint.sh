@@ -1,6 +1,7 @@
 #!/bin/bash
 # Startskript des Containers:
 #  1. wartet auf die Datenbank und legt die Tabellen beim ersten Start an
+#     (bei DB_TYPE=sqlite legt NibeAPI die Datei /data/nibeapi.sqlite selbst an)
 #  2. startet im Hintergrund die "Cronjobs" (control-cron.php, notification-monitor.php)
 #  3. startet Apache
 set -e
@@ -8,6 +9,7 @@ set -e
 log() { echo "[nibeapi] $*"; }
 
 USE_DB="${USE_DB:-true}"
+DB_TYPE="$(echo "${DB_TYPE:-mysql}" | tr "[:upper:]" "[:lower:]")"
 CRON_ENABLED="${CRON_ENABLED:-true}"
 CRON_INTERVAL="${CRON_INTERVAL:-60}"
 
@@ -16,7 +18,13 @@ log "NibeAPI $(php -r 'require "/var/www/html/version.php"; echo NIBEAPI_VERSION
 # ---------------------------------------------------------------------------
 # 1. Datenbank
 # ---------------------------------------------------------------------------
-if [ "$USE_DB" = "true" ] && [ "${DB_AUTO_INIT:-true}" = "true" ]; then
+# Verzeichnis für Sicherungen und SQLite muss dem Webserver gehören (auch bei einem eingebundenen Ordner)
+mkdir -p /data
+if ! runuser -u www-data -- test -w /data; then
+    chown www-data:www-data /data || log "WARNUNG: /data ist für www-data nicht beschreibbar."
+fi
+
+if [ "$USE_DB" = "true" ] && [ "$DB_TYPE" != "sqlite" ] && [ "${DB_AUTO_INIT:-true}" = "true" ]; then
     export MYSQL_PWD="${DB_PASSWORD:-}"
     DB_ARGS=(-h "${DB_HOST:-db}" -P "${DB_PORT:-3306}" -u "${DB_USER:-nibeapi}" --skip-ssl)
 
@@ -43,7 +51,9 @@ if [ "$USE_DB" = "true" ] && [ "${DB_AUTO_INIT:-true}" = "true" ]; then
         && log "Datenbank-Schema aktuell." \
         || log "WARNUNG: Datenbank-Update fehlgeschlagen."
     unset MYSQL_PWD
+fi
 
+if [ "$USE_DB" = "true" ] && { [ "$DB_TYPE" = "sqlite" ] || [ "${DB_AUTO_INIT:-true}" = "true" ]; }; then
     # Einstellungen laden – beim allerersten Start werden dabei die Werte aus der .env
     # einmalig in die Datenbank übernommen (danach gilt die Seite "Einstellungen")
     runuser -u www-data -- php -r 'require "/var/www/html/bootstrap.php";

@@ -2,6 +2,9 @@
 .env
 nibeapi/config.php
 
+# SQLite-Datenbank und Datensicherungen
+nibeapi/data/
+
 # Logs und Build-Ausgaben
 logs/
 *.log

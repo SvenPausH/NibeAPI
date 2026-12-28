@@ -74,6 +74,18 @@ if (!USE_DB) {
     exit(1);
 }
 
+if (!empty(nibeSettingsState()['error'])) {
+    consoleLog("Datenbank nicht erreichbar: " . nibeSettingsState()['error'], null, 'ERROR');
+    exit(1);
+}
+
+// Automatische Datensicherung: läuft ganz am Ende, auch wenn der Monitor vorher abbricht
+if (!array_diff(array_keys($options), ['debug'])) {
+    require_once __DIR__ . '/selections.php';
+    require_once __DIR__ . '/backup-lib.php';
+    register_shutdown_function('nibeBackupTick', 'sendBackupWarning');
+}
+
 // Test-Modi ausführen
 if ($testEmailMode) {
     consoleLog("=== E-MAIL TEST-MODUS ===", null, 'INFO');
@@ -479,7 +491,7 @@ function acquireUpdateLock() {
         
         $stmt = $pdo->prepare("
             SELECT value, updated_at, 
-                   TIMESTAMPDIFF(SECOND, updated_at, NOW()) as age_seconds
+                   " . nibeDbSecondsSince('updated_at') . " as age_seconds
             FROM nibe_system_config 
             WHERE config_key = 'update_lock'
         ");
@@ -786,10 +798,10 @@ function shouldNotify($deviceId, $alarm) {
             FROM nibe_notifications
             WHERE deviceId = ? 
             AND alarmId = ?
-            AND time >= DATE_SUB(NOW(), INTERVAL ? MINUTE)
+            AND time >= ?
         ");
         
-        $stmt->execute([$deviceId, $alarm['alarmId'], $cooldownMinutes]);
+        $stmt->execute([$deviceId, $alarm['alarmId'], date('Y-m-d H:i:s', time() - 60 * (int)$cooldownMinutes)]);
         $result = $stmt->fetch();
         
         // Wenn last_time NULL ist, gab es keine kürzliche Notification
@@ -858,6 +870,24 @@ function sendNotifications($notifications) {
         'E-Mail' => $emailEnabled ? "$emailSuccess erfolgreich, $emailFailed fehlgeschlagen" : 'deaktiviert',
         'Telegram' => $telegramEnabled ? "$telegramSuccess erfolgreich, $telegramFailed fehlgeschlagen" : 'deaktiviert'
     ], 'INFO');
+}
+
+/**
+ * Meldet ein Problem mit der Datensicherung über die eingerichteten Wege
+ */
+function sendBackupWarning($text) {
+    $device = ['deviceId' => '-', 'name' => 'NibeAPI', 'serialNumber' => ''];
+    $alarm = ['alarmId' => '-', 'severity' => 1, 'header' => 'Problem mit der Datensicherung',
+              'description' => $text, 'equipName' => 'Datensicherung', 'time' => date('Y-m-d H:i:s')];
+    $sent = false;
+    if (defined('NOTIFY_EMAIL_ENABLED') && NOTIFY_EMAIL_ENABLED === true) {
+        $sent = sendEmailNotification($device, ['description' => htmlspecialchars($text)] + $alarm);
+    }
+    if (defined('NOTIFY_TELEGRAM_ENABLED') && NOTIFY_TELEGRAM_ENABLED === true) {
+        // Sonderzeichen von Telegram-Markdown maskieren, sonst lehnt Telegram die Nachricht ab
+        $sent = sendTelegramNotification($device, ['description' => preg_replace('/([_*`\[])/', '\\\\$1', $text)] + $alarm) || $sent;
+    }
+    return $sent;
 }
 
 /**

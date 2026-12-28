@@ -14,7 +14,8 @@
  */
 
 // In der config.php bleiben nur diese Werte – ohne sie kann die Datenbank nicht erreicht werden
-const NIBE_BOOTSTRAP_KEYS = ['USE_DB', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_CHARSET'];
+const NIBE_BOOTSTRAP_KEYS = ['USE_DB', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_CHARSET',
+    'DB_TYPE', 'DB_SQLITE_FILE', 'NIBE_DATA_DIR', 'NIBE_BACKUP_DIR'];
 
 /**
  * Alle Einstellungen, gruppiert für die Einstellungsseite
@@ -376,19 +377,15 @@ function nibeSettingsToText(array $f, $value): string {
 function nibeSettingsPdo(): PDO {
     static $pdo = null;
     if ($pdo === null) {
-        $charset = defined('DB_CHARSET') ? DB_CHARSET : 'utf8mb4';
-        $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . $charset,
-            DB_USER, DB_PASSWORD, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-                PDO::ATTR_TIMEOUT => 5,
-            ]);
+        $pdo = nibeDbConnect(false, [PDO::ATTR_TIMEOUT => 5]);
     }
     return $pdo;
 }
 
 function nibeSettingsCreateTable(PDO $pdo): void {
+    if (nibeDbIsSqlite()) {
+        return; // legt nibeSqliteSchema() beim Verbinden an
+    }
     $pdo->exec("CREATE TABLE IF NOT EXISTS `nibe_settings` (
         `name` VARCHAR(64) NOT NULL,
         `value` TEXT NULL,
@@ -429,8 +426,8 @@ function nibeSettingsReadRows(PDO $pdo): array {
 function nibeSettingsSave(array $values): void {
     $pdo = nibeSettingsPdo();
     nibeSettingsCreateTable($pdo);
-    $stmt = $pdo->prepare("INSERT INTO `nibe_settings` (`name`, `value`) VALUES (?, ?)
-                           ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)");
+    $stmt = $pdo->prepare("INSERT INTO `nibe_settings` (`name`, `value`) VALUES (?, ?) "
+        . nibeDbOnDuplicateValue('name'));
     foreach ($values as $name => $value) {
         $stmt->execute([$name, json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
     }
@@ -478,8 +475,7 @@ function nibeSettingsLegacyValues(): array {
  * und die alte config.php durch eine kleine Datei nur mit dem Datenbank-Zugang ersetzen.
  */
 function nibeSettingsImport(PDO $pdo): ?array {
-    $pdo->query("SELECT GET_LOCK('nibe_settings_import', 10)");
-    try {
+    return nibeDbWithLock($pdo, 'nibe_settings_import', function () use ($pdo) {
         // Hat ein paralleler Aufruf die Übernahme schon erledigt?
         [$existing] = nibeSettingsReadRows($pdo);
         if ($existing) {
@@ -517,9 +513,7 @@ function nibeSettingsImport(PDO $pdo): ?array {
         }
         nibeSettingsSave($meta);
         return $meta;
-    } finally {
-        $pdo->query("SELECT RELEASE_LOCK('nibe_settings_import')");
-    }
+    });
 }
 
 /** Gibt es bereits aktive Regeln? (Tabelle fehlt bei neuen Installationen) */
@@ -534,6 +528,12 @@ function nibeSettingsHasActiveRules(PDO $pdo): bool {
 /** Inhalt der neuen, kleinen config.php */
 function nibeSettingsMinimalConfig(?string $backupName = null): string {
     $e = fn($v) => var_export($v, true);
+    $lines = '';
+    foreach (NIBE_BOOTSTRAP_KEYS as $key) {
+        if ($key !== 'USE_DB' && defined($key)) {
+            $lines .= "define('" . $key . "', " . $e(constant($key)) . ");\n";
+        }
+    }
     $backupLine = $backupName ? " * Die bisherige Datei wurde umbenannt in: {$backupName}\n" : '';
     return "<?php\n"
         . "/**\n"
@@ -547,11 +547,7 @@ function nibeSettingsMinimalConfig(?string $backupName = null): string {
         . " * eingetragen, haben sie Vorrang und sind auf der Einstellungsseite gesperrt.\n"
         . " */\n\n"
         . "define('USE_DB', true);\n"
-        . "define('DB_HOST', " . $e(DB_HOST) . ");\n"
-        . "define('DB_NAME', " . $e(DB_NAME) . ");\n"
-        . "define('DB_USER', " . $e(DB_USER) . ");\n"
-        . "define('DB_PASSWORD', " . $e(DB_PASSWORD) . ");\n"
-        . "define('DB_CHARSET', " . $e(defined('DB_CHARSET') ? DB_CHARSET : 'utf8mb4') . ");\n";
+        . $lines;
 }
 
 /**

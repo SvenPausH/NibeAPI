@@ -1,0 +1,24 @@
+# NibeAPI mit Docker Compose, ohne Datenbank-Container (SQLite)
+#
+#   1. diese Datei als compose.yaml speichern
+#   2. .env.example nach .env kopieren und anpassen (DB_PASSWORD wird nicht gebraucht)
+#   3. docker compose up -d
+#   4. Browser: http://<IP-des-Docker-Hosts>:8080
+#
+# Update auf neue Version:  docker compose pull && docker compose up -d
+
+services:
+  nibeapi:
+    image: ghcr.io/svenpaush/nibeapi:latest
+    container_name: nibeapi
+    restart: unless-stopped
+    ports:
+      - "${NIBEAPI_PORT:-8080}:80"
+    env_file: .env
+    environment:
+      DB_TYPE: sqlite
+    volumes:
+      - nibeapi-data:/data     # Datenbank und Datensicherungen
+
+volumes:
+  nibeapi-data:

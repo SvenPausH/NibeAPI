@@ -1,6 +1,6 @@
 # NibeAPI – Weboberfläche für die lokale REST API der Nibe S-Serie Wärmepumpen
 
-**Nibe Wärmepumpe lokal auslesen, aufzeichnen und steuern, ohne Cloud und ohne myUplink.** NibeAPI ist eine selbst gehostete Weboberfläche (PHP, MariaDB, **Docker**) für die lokale REST API der **Nibe S-Serie**.
+**Nibe Wärmepumpe lokal auslesen, aufzeichnen und steuern, ohne Cloud und ohne myUplink.** NibeAPI ist eine selbst gehostete Weboberfläche (PHP, MariaDB oder SQLite, **Docker**) für die lokale REST API der **Nibe S-Serie**.
 Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme per E-Mail oder Telegram, schreibt nach **InfluxDB** und kann die Wärmepumpe über eigene Regeln steuern.
 
 > 🇬🇧 **English:** Self-hosted web interface for the local REST API of Nibe S-series heat pumps. Browse and edit all data points, log changes, get alarm notifications by e-mail or Telegram, export to InfluxDB (Grafana) and automate your heat pump with time- and condition-based rules. Runs with Docker (amd64/arm64) or on any PHP web server. No cloud, no myUplink. The user interface is in German.
@@ -9,7 +9,7 @@ Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme 
 
 ## Inhalt
 
-[Funktionen](#funktionen) · [Unterstützte Geräte](#unterstützte-geräte) · [REST API einschalten](#1-rest-api-an-der-wärmepumpe-einschalten) · [Docker](#2a-installation-mit-docker-empfohlen) · [Webserver](#2b-installation-auf-einem-webserver-mit-php) · [Screenshots](#screenshots) · [Sicherheit](#sicherheit) · [Mitmachen](#mitmachen)
+[Funktionen](#funktionen) · [Unterstützte Geräte](#unterstützte-geräte) · [REST API einschalten](#1-rest-api-an-der-wärmepumpe-einschalten) · [Docker](#2a-installation-mit-docker-empfohlen) · [Webserver](#2b-installation-auf-einem-webserver-mit-php) · [Datensicherung](#datensicherung) · [Screenshots](#screenshots) · [Sicherheit](#sicherheit) · [Mitmachen](#mitmachen)
 
 ## Funktionen
 
@@ -21,6 +21,8 @@ Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme 
 - **InfluxDB** 1.x und 2.x, z. B. für Auswertungen mit Grafana
 - **Mehrere Geräte** an einer Installation
 - **Export und Vergleich** von Datenpunkten (JSON), Import der Nibe-Logdateien
+- **Datensicherung** automatisch oder per Klick, mit Wiederherstellung, Verschlüsselung und Kopie auf einen Server
+- **MariaDB/MySQL oder SQLite**, der Wechsel ist ohne Datenverlust möglich
 - Einstellungen im Browser, optionale Anmeldung mit Passwort
 
 ## Unterstützte Geräte
@@ -56,15 +58,17 @@ nano .env            # IP, Benutzer und Passwort der Wärmepumpe sowie DB_PASSWO
 docker compose up -d
 ```
 
+Wer keinen eigenen Datenbank-Container möchte, lädt statt `compose.yaml` die [`compose.sqlite.yaml`](compose.sqlite.yaml) und speichert sie als `compose.yaml`. `DB_PASSWORD` wird dann nicht gebraucht.
+
 Danach `http://<IP-des-Docker-Hosts>:8080` öffnen. Updates, eigene Datenbank und alle Variablen: **[DOCKER.md](DOCKER.md)**
 
 ## 2b. Installation auf einem Webserver mit PHP
 
-Benötigt werden PHP 8 mit cURL und PDO-MySQL sowie MariaDB oder MySQL (empfohlen).
+Benötigt werden PHP 8 mit cURL und mbstring sowie eine Datenbank: **SQLite** (PDO-SQLite, eine einzelne Datei) oder **MariaDB/MySQL** (PDO-MySQL).
 
 1. Den Inhalt des Ordners `nibeapi` in ein Verzeichnis des Webservers kopieren.
-2. Eine Datenbank anlegen und `nibeapi/db_nibeapi.sql` importieren. Neuere Tabellen legt NibeAPI beim ersten Aufruf selbst an, der Datenbank-Benutzer braucht dafür das Recht `CREATE`.
-3. `_config.php` nach `config.php` kopieren und den Datenbank-Zugang eintragen (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+2. Nur für MariaDB/MySQL: eine Datenbank anlegen und `nibeapi/db_nibeapi.sql` importieren. Neuere Tabellen legt NibeAPI beim ersten Aufruf selbst an, der Datenbank-Benutzer braucht dafür das Recht `CREATE`.
+3. `_config.php` nach `config.php` kopieren und die Datenbank eintragen. Für SQLite genügt `define('DB_TYPE', 'sqlite');`, für MariaDB/MySQL sind es `DB_HOST`, `DB_NAME`, `DB_USER` und `DB_PASSWORD`. Der Webserver muss den Ordner `nibeapi/data` anlegen und beschreiben dürfen.
 4. Seite im Browser öffnen und unter **🔧 Einstellungen** die Verbindung zur Wärmepumpe eintragen und testen.
 5. Zwei Cronjobs einrichten, für Benachrichtigungen, Historie, InfluxDB und die Steuerung:
 
@@ -72,6 +76,8 @@ Benötigt werden PHP 8 mit cURL und PDO-MySQL sowie MariaDB oder MySQL (empfohle
 * * * * * /usr/bin/php /pfad/zu/nibeapi/notification-monitor.php >/dev/null 2>&1
 * * * * * /usr/bin/php /pfad/zu/nibeapi/control-cron.php >/dev/null 2>&1
 ```
+
+Mit SQLite müssen die Cronjobs als Benutzer des Webservers laufen, z. B. mit `sudo crontab -u www-data -e`.
 
 **Ohne Datenbank** (`USE_DB = false`) entfallen unter anderem Historie und Steuerung. In der `config.php` dann mindestens eintragen:
 
@@ -86,6 +92,27 @@ Benötigt werden PHP 8 mit cURL und PDO-MySQL sowie MariaDB oder MySQL (empfohle
 - Manche Werte ändert die Anlage ständig selbst, z. B. die Gradminuten. Sie lassen sich mit `NO_DB_UPDATE_APIID` von der Historie ausnehmen.
 - Das Zurücksetzen von Alarmen ist nach API-Vorgabe umgesetzt, funktioniert an der Anlage aber derzeit nicht.
 - Die **Steuerung** ist nach der Installation ausgeschaltet. Regeln zuerst mit „Live prüfen“ oder `php control-cron.php --dry-run` testen. Mehr dazu: [Anleitung zur Steuerung](nibeapi/UPGRADE_3.5.0.md#steuerung)
+
+## Datensicherung
+
+Unter **🔧 Einstellungen → 💾 Datensicherung** lässt sich die Datenbank sichern und wiederherstellen. Von allein wird jede Nacht um 3 Uhr gesichert, das übernimmt `notification-monitor.php`. Behalten werden je eine Sicherung der letzten 7 Tage, 4 Wochen und 6 Monate.
+
+- Eine Sicherung enthält alles aus der Datenbank: Einstellungen, Regeln, Historie, Alarme, Menüpunkte und Auswahlen. **Auch die Zugangsdaten** für Wärmepumpe, E-Mail, Telegram und InfluxDB stehen darin. Deshalb am besten eine Passphrase vergeben und die Anmeldung einschalten.
+- Die `config.php` bzw. `.env` gehört nicht dazu, ebenso die Passphrase und der Zugang zum Sicherungsserver.
+- Eine Kopie auf einem anderen Gerät schützt vor einem Defekt des Datenträgers: herunterladen oder unter „Sicherungsserver“ ein NAS eintragen (SFTP).
+- Auf einem Testserver beim Wiederherstellen „Steuerung danach ausschalten“ ankreuzen, sonst steuern zwei Server dieselbe Wärmepumpe.
+
+**Von MariaDB/MySQL zu SQLite wechseln** (oder zurück): sichern, `DB_TYPE` in der `config.php` ändern, Sicherung wiederherstellen. Die alte Datenbank bleibt dabei unverändert. SQL-Dateien aus phpMyAdmin oder `mysqldump` können nicht eingespielt werden, bitte immer die Sicherung von NibeAPI nehmen.
+
+Auf der Kommandozeile, als Benutzer des Webservers:
+
+```bash
+sudo -u www-data php backup-cli.php --create
+sudo -u www-data php backup-cli.php --list
+sudo -u www-data php backup-cli.php --restore=nibeapi-20261228T020000Z-auto.jsonl.gz
+```
+
+Eine verschlüsselte Sicherung ist auch ohne NibeAPI lesbar: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in DATEI.enc | gunzip`
 
 ## Screenshots
 

@@ -29,6 +29,10 @@ $__env = function (string $key, $default) {
 
 define('USE_DB', $__env('USE_DB', true));
 
+// DB_TYPE=sqlite: Datenbank als Datei in /data, es wird kein Datenbank-Container benötigt
+define('DB_TYPE', strtolower($__env('DB_TYPE', 'mysql')));
+define('NIBE_DATA_DIR', '/data');
+
 $__host = $__env('DB_HOST', 'db');
 $__port = $__env('DB_PORT', '');
 define('DB_HOST', $__port !== '' ? $__host . ';port=' . $__port : $__host);

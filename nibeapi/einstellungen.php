@@ -236,6 +236,9 @@ function renderSettingField(string $key, array $f, string $text, $value, bool $d
         <h1>🔧 Einstellungen <?php echo $e($version); ?></h1>
         <div class="set-header-buttons">
             <?php echo nibeAuthLogoutButton(); ?>
+            <?php if (USE_DB): ?>
+                <button type="button" class="set-btn-test" onclick="window.location.href='backup.php'">💾 Datensicherung</button>
+            <?php endif; ?>
             <button type="button" class="btn-reset" onclick="window.location.href='index.php'">← Zurück zur Übersicht</button>
         </div>
     </div>
@@ -281,11 +284,11 @@ function renderSettingField(string $key, array $f, string $text, $value, bool $d
             Bitte von Hand umbenennen (z. B. in <code>config-alt.php</code>) und eine neue <code>config.php</code> nur mit dem Datenbank-Zugang anlegen:
             <pre>&lt;?php
 define('USE_DB', true);
-define('DB_HOST', '<?php echo $e(DB_HOST); ?>');
-define('DB_NAME', '<?php echo $e(DB_NAME); ?>');
-define('DB_USER', '<?php echo $e(DB_USER); ?>');
-define('DB_PASSWORD', 'dein-datenbank-passwort');
-define('DB_CHARSET', '<?php echo $e(defined('DB_CHARSET') ? DB_CHARSET : 'utf8mb4'); ?>');</pre>
+<?php foreach (NIBE_BOOTSTRAP_KEYS as $k) {
+    if ($k !== 'USE_DB' && defined($k)) {
+        echo $e("define('" . $k . "', " . ($k === 'DB_PASSWORD' ? "'dein-datenbank-passwort'" : var_export(constant($k), true)) . ");\n");
+    }
+} ?></pre>
         </div>
         <?php endif; ?>
     <?php endif; ?>
@@ -362,7 +365,13 @@ define('DB_CHARSET', '<?php echo $e(defined('DB_CHARSET') ? DB_CHARSET : 'utf8mb
             🗄️ Datenbank-Zugang (nur in der <?php echo $isDocker ? '<code>.env</code>' : '<code>config.php</code>'; ?> änderbar):
             <code>USE_DB = <?php echo USE_DB ? 'true' : 'false'; ?></code>
             <?php if (USE_DB): ?>
-                · <code><?php echo $e(DB_USER); ?>@<?php echo $e(DB_HOST); ?>/<?php echo $e(DB_NAME); ?></code>
+                · <?php echo $e(nibeDbLabel()); ?>
+                <?php if (nibeDbIsSqlite()): ?>
+                    <?php try { echo '· <code>' . $e(nibeSqliteFile()) . '</code>'; } catch (Throwable $ex) { } ?>
+                <?php else: ?>
+                    · <code><?php echo $e(DB_USER); ?>@<?php echo $e(DB_HOST); ?>/<?php echo $e(DB_NAME); ?></code>
+                <?php endif; ?>
+                · <a href="backup.php">Sichern, wiederherstellen oder Datenbank wechseln</a>
             <?php endif; ?>
         </div>
 

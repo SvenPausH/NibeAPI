@@ -275,8 +275,7 @@ function saveDatapointMetadata($apiId, $divisor, $decimal, $unit) {
     if (!$columnsChecked) {
         try {
             $pdo = getDbConnection();
-            $stmt = $pdo->query("SHOW COLUMNS FROM nibe_datenpunkte LIKE 'divisor'");
-            $columnsExist = (bool)$stmt->fetch();
+            $columnsExist = isset(nibeDbColumns($pdo, 'nibe_datenpunkte')['divisor']);
             $columnsChecked = true;
         } catch (Exception $e) {
             $columnsChecked = true;

@@ -958,7 +958,7 @@ function controlAcquireLock($maxAge = 120) {
     ensureExtensionTables();
     $pdo = getDbConnection();
     $now = time();
-    $pdo->exec("INSERT IGNORE INTO nibe_system_config (config_key, value) VALUES ('control_lock', '0')");
+    $pdo->exec(nibeDbInsertIgnore() . " INTO nibe_system_config (config_key, value) VALUES ('control_lock', '0')");
     $stmt = $pdo->prepare("
         UPDATE nibe_system_config SET value = ?
         WHERE config_key = 'control_lock' AND (value = '0' OR CAST(value AS UNSIGNED) < ?)
@@ -977,8 +977,7 @@ function controlReleaseLock() {
 function controlTouchLastRun() {
     $stmt = getDbConnection()->prepare("
         INSERT INTO nibe_system_config (config_key, value) VALUES ('control_last_run', ?)
-        ON DUPLICATE KEY UPDATE value = VALUES(value)
-    ");
+        " . nibeDbOnDuplicateValue('config_key'));
     $stmt->execute([(string)time()]);
 }
 

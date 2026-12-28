@@ -4,7 +4,7 @@
  * Dateiname: config.php  (diese Datei nach config.php kopieren)
  *
  * MIT DATENBANK (USE_DB = true, empfohlen):
- *   Es genügt, unten den Abschnitt DATENBANK KONFIGURATION auszufüllen.
+ *   Es genügt, unten den Abschnitt DATENBANK KONFIGURATION auszufüllen (MariaDB/MySQL oder SQLite).
  *   Beim ersten Aufruf werden alle übrigen Werte dieser Datei in die Datenbank
  *   übernommen, die Datei wird in config-alt-<Datum>.php umbenannt und durch eine
  *   kleine config.php nur mit dem Datenbank-Zugang ersetzt. Danach werden alle
@@ -133,7 +133,16 @@ define('NO_DB_UPDATE_APIID', [
 // Datenbank aktivieren/deaktivieren
 define('USE_DB', true); // true = Datenbank nutzen, false = deaktiviert
 
-// Datenbank Zugangsdaten (MariaDB / MySQL)
+// Art der Datenbank:
+//   'mysql'   MariaDB / MySQL, Zugangsdaten unten eintragen
+//   'sqlite'  eine einzelne Datei, kein Datenbank-Server nötig, die Zugangsdaten unten sind dann egal
+define('DB_TYPE', 'mysql');
+
+// Verzeichnis für die SQLite-Datei und die Datensicherungen. Ohne Angabe wird nibeapi/data/ benutzt.
+// Am sichersten ist ein Ordner außerhalb des Web-Verzeichnisses, in den der Webserver schreiben darf.
+// define('NIBE_DATA_DIR', '/var/lib/nibeapi');
+
+// Datenbank Zugangsdaten (nur für MariaDB / MySQL)
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'nibeapi');
 define('DB_USER', 'root');
