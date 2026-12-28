@@ -1,5 +1,8 @@
 # Änderungen
 
+## Version 3.6.3
+- 🐛 Einstellungen: Der Hinweis, dass die alte `config.php` nicht umbenannt werden konnte, blieb nach dem Anpassen von Hand noch 30 Tage stehen. Er verschwindet jetzt, sobald in der `config.php` nur noch der Datenbank-Zugang steht.
+
 ## Version 3.6.2
 - ✨ Steuerung: Regel-Editor mit beschrifteten Feldern, übersichtlich auf drei Zeilen je Bedingung bzw. Aktion verteilt.
 - ✨ Steuerung: Mit UND verbundene Bedingungen stehen in einem gemeinsamen Kasten. Darunter zeigt eine Formel mit Klammern, wie die Bedingung ausgewertet wird. Auch die Regelliste zeigt die Klammern.

@@ -271,9 +271,11 @@ function renderSettingField(string $key, array $f, string $text, $value, bool $d
             <?php if (!empty($meta['_backup_file'])): ?>
                 <br>Die alte Datei wurde umbenannt in <code><?php echo $e($meta['_backup_file']); ?></code> und wird nicht mehr gelesen.
                 Die neue <code>config.php</code> enthält nur noch den Datenbank-Zugang. Die alte Datei kann gelöscht werden, sobald alles passt.
+            <?php elseif (!empty($meta['_retire_error']) && !$locked): ?>
+                <br>✓ Die <code>config.php</code> enthält nur noch den Datenbank-Zugang, es ist nichts mehr zu tun.
             <?php endif; ?>
         </div>
-        <?php if (!empty($meta['_retire_error'])): ?>
+        <?php if (!empty($meta['_retire_error']) && $locked): // nur solange noch andere Werte in der config.php stehen ?>
         <div class="set-msg set-warn">
             ⚠ Die alte <code>config.php</code> konnte nicht automatisch umbenannt werden: <?php echo $e($meta['_retire_error']); ?><br>
             Bitte von Hand umbenennen (z. B. in <code>config-alt.php</code>) und eine neue <code>config.php</code> nur mit dem Datenbank-Zugang anlegen:
