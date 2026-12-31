@@ -57,6 +57,33 @@ if (($_POST['action'] ?? '') === 'test_api') {
     exit;
 }
 
+// Verbindung zum MQTT-Broker testen (AJAX)
+if (($_POST['action'] ?? '') === 'test_mqtt') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$csrfOk()) {
+        echo json_encode(['ok' => false, 'message' => 'Sitzung abgelaufen – bitte Seite neu laden.']);
+        exit;
+    }
+    require_once __DIR__ . '/mqtt-lib.php';
+    $err = null;
+    $host = nibeSettingsParse($fields['MQTT_HOST'], (string)($_POST['host'] ?? ''), $err);
+    $err = $err ?? ($host === '' ? 'Bitte zuerst den Broker eintragen.' : null);
+    $portErr = null;
+    $port = nibeSettingsParse($fields['MQTT_PORT'], (string)($_POST['port'] ?? ''), $portErr);
+    if ($err ?? $portErr) {
+        echo json_encode(['ok' => false, 'message' => $err ?? 'Port: ' . $portErr], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    // Das gespeicherte Passwort geht nur an den Broker, für den es gespeichert wurde
+    $pass = (string)($_POST['pass'] ?? '');
+    if ($pass === '' && $host === MQTT_HOST) {
+        $pass = MQTT_PASSWORD;
+    }
+    echo json_encode(nibeMqttTest($host, $port, trim((string)($_POST['user'] ?? '')), $pass,
+        ($_POST['tls'] ?? '') === '1', ($_POST['verify'] ?? '') === '1'), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 // ----------------------------------------------------------------------------
 // Speichern
 // ----------------------------------------------------------------------------
@@ -135,6 +162,10 @@ if (($_POST['action'] ?? '') === 'save') {
             if ((string)$final('LOGIN_PASSWORD') === '') {
                 $errors['LOGIN_PASSWORD'] ??= 'Zum Einschalten der Anmeldung wird ein Passwort benötigt.';
             }
+        }
+
+        if ($final('MQTT_ENABLED') === true && $final('MQTT_HOST') === '' && !in_array('MQTT_ENABLED', $locked, true)) {
+            $errors['MQTT_HOST'] ??= 'Zum Einschalten von MQTT wird die Adresse des Brokers benötigt.';
         }
 
         if (!$errors) {
@@ -351,6 +382,19 @@ define('USE_DB', true);
             </div>
             <?php endif; ?>
 
+            <?php if ($gid === 'mqtt'): ?>
+            <div class="set-row">
+                <div class="set-label"></div>
+                <div class="set-input">
+                    <button type="button" class="set-btn-test" id="btnTestMqtt">🔍 Verbindung testen</button>
+                    <?php if (USE_DB): ?>
+                    <button type="button" class="set-btn-test" onclick="window.location.href='mqtt.php'">📋 Datenpunkte auswählen</button>
+                    <?php endif; ?>
+                    <span id="testMqttResult" class="set-test-result"></span>
+                </div>
+            </div>
+            <?php endif; ?>
+
             <?php if ($gid === 'email' || $gid === 'telegram'): ?>
             <div class="set-hint">
                 Test nach dem Speichern auf der Kommandozeile:
@@ -407,18 +451,18 @@ define('USE_DB', true);
     });
 
     // Verbindung testen
-    var btn = document.getElementById('btnTestApi');
-    var out = document.getElementById('testResult');
-    if (btn) {
+    function connectionTest(btnId, outId, action, fields) {
+        var btn = document.getElementById(btnId);
+        var out = document.getElementById(outId);
+        if (!btn) { return; }
         btn.addEventListener('click', function () {
-            var val = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
             var fd = new FormData();
-            fd.append('action', 'test_api');
+            fd.append('action', action);
             fd.append('csrf', form.querySelector('[name=csrf]').value);
-            fd.append('url', val('f_API_BASE_URL'));
-            fd.append('user', val('f_API_USERNAME'));
-            fd.append('pass', val('f_API_PASSWORD'));
-            fd.append('token', val('f_API_KEY'));
+            Object.keys(fields).forEach(function (name) {
+                var el = document.getElementById('f_' + fields[name]);
+                fd.append(name, !el ? '' : el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value);
+            });
             btn.disabled = true;
             out.className = 'set-test-result';
             out.textContent = 'Verbinde …';
@@ -435,6 +479,10 @@ define('USE_DB', true);
                 .finally(function () { btn.disabled = false; });
         });
     }
+    connectionTest('btnTestApi', 'testResult', 'test_api',
+        { url: 'API_BASE_URL', user: 'API_USERNAME', pass: 'API_PASSWORD', token: 'API_KEY' });
+    connectionTest('btnTestMqtt', 'testMqttResult', 'test_mqtt',
+        { host: 'MQTT_HOST', port: 'MQTT_PORT', user: 'MQTT_USERNAME', pass: 'MQTT_PASSWORD', tls: 'MQTT_TLS', verify: 'MQTT_TLS_VERIFY' });
 })();
 </script>
 </body>

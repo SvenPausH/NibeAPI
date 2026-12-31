@@ -355,7 +355,30 @@ function nibeDbWithLock(PDO $pdo, string $name, callable $work) {
 // Tabellen für SQLite (für MariaDB/MySQL: db_nibeapi.sql und db_update_*.sql)
 // ============================================================================
 
-const NIBE_SQLITE_SCHEMA = 1;
+const NIBE_SQLITE_SCHEMA = 2;
+
+/** Tabelle der Version 3.8.0: Datenpunkte für MQTT (auch in db_update_3.8.0.sql) */
+function nibeDbMqttTable(): string {
+    return nibeDbIsSqlite()
+        ? "CREATE TABLE IF NOT EXISTS nibe_mqtt_punkte (
+            deviceId INTEGER NOT NULL,
+            api_id INTEGER NOT NULL,
+            aktiv INTEGER NOT NULL DEFAULT 1,
+            topic TEXT,
+            last_value TEXT,
+            last_sent INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (deviceId, api_id)
+        )"
+        : "CREATE TABLE IF NOT EXISTS `nibe_mqtt_punkte` (
+            `deviceId` int(10) NOT NULL,
+            `api_id` int(10) NOT NULL,
+            `aktiv` tinyint(1) NOT NULL DEFAULT 1,
+            `topic` varchar(255) DEFAULT NULL,
+            `last_value` varchar(40) DEFAULT NULL,
+            `last_sent` int(10) unsigned NOT NULL DEFAULT 0,
+            PRIMARY KEY (`deviceId`, `api_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci";
+}
 
 /** Legt beim ersten Zugriff alle Tabellen an */
 function nibeSqliteSchema(PDO $pdo): void {
@@ -369,6 +392,9 @@ function nibeSqliteSchema(PDO $pdo): void {
             foreach (nibeSqliteTables() as $sql) {
                 $pdo->exec($sql);
             }
+        }
+        if ($version() < 2) { // 3.8.0
+            $pdo->exec(nibeDbMqttTable());
         }
         $pdo->exec('PRAGMA user_version = ' . NIBE_SQLITE_SCHEMA);
         $pdo->exec('COMMIT');

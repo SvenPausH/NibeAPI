@@ -17,6 +17,9 @@
 const NIBE_BOOTSTRAP_KEYS = ['USE_DB', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_CHARSET',
     'DB_TYPE', 'DB_SQLITE_FILE', 'NIBE_DATA_DIR', 'NIBE_BACKUP_DIR'];
 
+// Topic einer Wärmepumpe in EEDC, z. B. eedc/1_Haus/energy/inv/3_Nibe/stromverbrauch_kwh
+const NIBE_EEDC_TOPIC = '~^(eedc/\d+(?:_[^/#+]*)?)/(?:energy|live)/(inv/\d+(?:_[^/#+]*)?)(?:/\w*)?$~Du';
+
 /**
  * Alle Einstellungen, gruppiert für die Einstellungsseite
  */
@@ -155,6 +158,27 @@ function nibeSettingsSchema(): array {
                 'label' => 'Werte nicht schreiben', 'help' => 'Berechnete Werte (nach Divisor), durch Komma getrennt.'],
             'INFLUX_BATCH_SIZE' => ['type' => 'int', 'default' => 100, 'min' => 1, 'max' => 10000, 'label' => 'Batch-Größe'],
             'INFLUX_TIMEOUT' => ['type' => 'int', 'default' => 10, 'min' => 1, 'max' => 300, 'label' => 'Timeout (Sekunden)'],
+        ]],
+
+        'mqtt' => ['title' => 'MQTT / Home Assistant', 'icon' => '📡', 'fields' => [
+            'MQTT_ENABLED' => ['type' => 'bool', 'default' => false, 'label' => 'MQTT aktiv',
+                'help' => 'Sendet Werte an einen MQTT-Broker. Home Assistant legt die Sensoren von selbst an. '
+                        . 'NibeAPI sendet nur, über MQTT lässt sich nichts an der Wärmepumpe ändern.'],
+            'MQTT_HOST' => ['type' => 'host', 'default' => '', 'label' => 'Broker',
+                'help' => 'IP-Adresse oder Name, z. B. 192.168.1.50'],
+            'MQTT_PORT' => ['type' => 'int', 'default' => 1883, 'min' => 1, 'max' => 65535,
+                'label' => 'Port', 'help' => '1883 ohne, 8883 mit Verschlüsselung (TLS)'],
+            'MQTT_USERNAME' => ['type' => 'string', 'default' => '', 'label' => 'Benutzer', 'help' => 'Leer lassen, wenn der Broker keine Anmeldung verlangt.'],
+            'MQTT_PASSWORD' => ['type' => 'password', 'default' => '', 'label' => 'Passwort'],
+            'MQTT_TLS' => ['type' => 'bool', 'default' => false, 'label' => 'Verschlüsselt (TLS)'],
+            'MQTT_TLS_VERIFY' => ['type' => 'bool', 'default' => true, 'label' => 'Zertifikat prüfen',
+                'help' => 'Nur mit TLS. Bei selbst ausgestellten Zertifikaten ausschalten, z. B. beim Victron Cerbo GX.'],
+            'MQTT_PREFIX' => ['type' => 'mqttprefix', 'default' => 'nibeapi', 'label' => 'Präfix der Topics',
+                'help' => 'Die Werte stehen unter Präfix/Seriennummer/API-ID.'],
+            'MQTT_EEDC_TOPIC' => ['type' => 'eedctopic', 'default' => '', 'label' => 'EEDC-Topic (optional)',
+                'help' => 'Sendet Stromverbrauch, Wärme, Leistung und Temperaturen zusätzlich direkt an EEDC. Dazu in EEDC unter '
+                        . 'Einstellungen → Datenquellen → „MQTT-Topics“ ein beliebiges Topic der Wärmepumpe kopieren und hier einfügen, '
+                        . 'z. B. eedc/1_Haus/energy/inv/3_Nibe/stromverbrauch_kwh. Leer lassen, wenn EEDC die Werte aus Home Assistant liest.'],
         ]],
 
         'debug' => ['title' => 'Fehlersuche', 'icon' => '🐞', 'fields' => [
@@ -334,6 +358,28 @@ function nibeSettingsParse(array $f, $raw, ?string &$error = null) {
                 $error = 'Bitte einen absoluten Pfad ohne „..“ angeben.';
             }
             return rtrim($v, '/') . '/';
+
+        case 'host':
+            if (!preg_match('/^[A-Za-z0-9._:-]*$/D', (string)$s)) {
+                $error = 'Bitte nur die IP-Adresse oder den Namen eingeben, ohne mqtt:// und ohne Port.';
+            }
+            return (string)$s;
+
+        case 'mqttprefix':
+            $v = trim((string)$s, '/');
+            if (!preg_match('~^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$~D', $v) || strlen($v) > 100) {
+                $error = 'Erlaubt sind Buchstaben, Ziffern, Minus, Unterstrich und / als Trenner.';
+            } elseif (in_array(strtolower(explode('/', $v)[0]), ['n', 'r', 'w', 'homeassistant', 'eedc'], true)) {
+                $error = 'Dieses Präfix ist vergeben (N, R und W gehören Victron, dazu homeassistant und eedc).';
+            }
+            return $v;
+
+        case 'eedctopic':
+            $v = (string)$s;
+            if ($v !== '' && (strlen($v) > 200 || !preg_match(NIBE_EEDC_TOPIC, $v))) {
+                $error = 'Bitte ein Topic der Wärmepumpe aus EEDC einfügen, z. B. eedc/1_Haus/energy/inv/3_Nibe/stromverbrauch_kwh';
+            }
+            return $v;
 
         case 'filename':
             if (!preg_match('/^[A-Za-z0-9._-]+$/', (string)$s)) {

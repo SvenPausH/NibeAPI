@@ -4,7 +4,7 @@
  */
 
 .set-container { max-width: 1000px; max-height: none; display: block; }
-.set-header { flex-wrap: wrap; gap: 10px; }
+.set-header { flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .set-header h1 { margin-bottom: 0; }
 .set-header-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
 .set-input .set-pw2 { margin-top: 6px; }
@@ -62,3 +62,18 @@
     .set-label { padding-top: 0; }
     .set-group { padding: 4px 12px 10px; }
 }
+
+/* MQTT-Datenpunkte (mqtt.php) */
+.mqtt-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.mqtt-tools input[type=search] { flex: 1 1 240px; }
+.mqtt-tools input[type=search], .mqtt-tools select { padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; background: #fff; }
+.mqtt-tools select { width: auto; flex: 0 1 auto; }
+.mqtt-only { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.mqtt-table { overflow-x: auto; }
+.mqtt-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mqtt-table th, .mqtt-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #eee; }
+.mqtt-table input[type=checkbox] { width: 18px; height: 18px; }
+.mqtt-table label { cursor: pointer; }
+.mqtt-value { white-space: nowrap; }
+.mqtt-none { color: #757575; }
+.mqtt-count { align-self: center; font-size: 14px; color: #616161; }

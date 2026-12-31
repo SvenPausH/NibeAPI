@@ -1,15 +1,15 @@
 # NibeAPI – Weboberfläche für die lokale REST API der Nibe S-Serie Wärmepumpen
 
 **Nibe Wärmepumpe lokal auslesen, aufzeichnen und steuern, ohne Cloud und ohne myUplink.** NibeAPI ist eine selbst gehostete Weboberfläche (PHP, MariaDB oder SQLite, **Docker**) für die lokale REST API der **Nibe S-Serie**.
-Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme per E-Mail oder Telegram, schreibt nach **InfluxDB** und kann die Wärmepumpe über eigene Regeln steuern.
+Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme per E-Mail oder Telegram, schreibt nach **InfluxDB**, liefert Werte per **MQTT** an **Home Assistant** und kann die Wärmepumpe über eigene Regeln steuern.
 
-> 🇬🇧 **English:** Self-hosted web interface for the local REST API of Nibe S-series heat pumps. Browse and edit all data points, log changes, get alarm notifications by e-mail or Telegram, export to InfluxDB (Grafana) and automate your heat pump with time- and condition-based rules. Runs with Docker (amd64/arm64) or on any PHP web server. No cloud, no myUplink. The user interface is in German.
+> 🇬🇧 **English:** Self-hosted web interface for the local REST API of Nibe S-series heat pumps. Browse and edit all data points, log changes, get alarm notifications by e-mail or Telegram, export to InfluxDB (Grafana), publish sensors to Home Assistant via MQTT discovery and automate your heat pump with time- and condition-based rules. Runs with Docker (amd64/arm64) or on any PHP web server. No cloud, no myUplink. The user interface is in German.
 
 ![NibeAPI: Übersicht aller Datenpunkte einer Nibe Wärmepumpe](NibeApiUebersicht.png)
 
 ## Inhalt
 
-[Funktionen](#funktionen) · [Unterstützte Geräte](#unterstützte-geräte) · [REST API einschalten](#1-rest-api-an-der-wärmepumpe-einschalten) · [Docker](#2a-installation-mit-docker-empfohlen) · [Webserver](#2b-installation-auf-einem-webserver-mit-php) · [Datensicherung](#datensicherung) · [Screenshots](#screenshots) · [Sicherheit](#sicherheit) · [Mitmachen](#mitmachen)
+[Funktionen](#funktionen) · [Unterstützte Geräte](#unterstützte-geräte) · [REST API einschalten](#1-rest-api-an-der-wärmepumpe-einschalten) · [Docker](#2a-installation-mit-docker-empfohlen) · [Webserver](#2b-installation-auf-einem-webserver-mit-php) · [Home Assistant](#mqtt-für-home-assistant-und-eedc) · [Datensicherung](#datensicherung) · [Screenshots](#screenshots) · [Sicherheit](#sicherheit) · [Mitmachen](#mitmachen)
 
 ## Funktionen
 
@@ -19,6 +19,7 @@ Sie zeigt alle Datenpunkte der Anlage, protokolliert Änderungen, meldet Alarme 
 - **Steuerung mit Regeln** (WENN/DANN/SONST) nach Uhrzeit, Wochentag und beliebigen Datenpunkten, mit Hysterese, Haltezeit und Probelauf
 - **Alarme** anzeigen und per **E-Mail** oder **Telegram** melden
 - **InfluxDB** 1.x und 2.x, z. B. für Auswertungen mit Grafana
+- **MQTT** für Home Assistant (die Sensoren werden automatisch angelegt) und für EEDC
 - **Mehrere Geräte** an einer Installation
 - **Export und Vergleich** von Datenpunkten (JSON), Import der Nibe-Logdateien
 - **Datensicherung** automatisch oder per Klick, mit Wiederherstellung, Verschlüsselung und Kopie auf einen Server
@@ -70,7 +71,7 @@ Benötigt werden PHP 8 mit cURL und mbstring sowie eine Datenbank: **SQLite** (P
 2. Nur für MariaDB/MySQL: eine Datenbank anlegen und `nibeapi/db_nibeapi.sql` importieren. Neuere Tabellen legt NibeAPI beim ersten Aufruf selbst an, der Datenbank-Benutzer braucht dafür das Recht `CREATE`.
 3. `_config.php` nach `config.php` kopieren und die Datenbank eintragen. Für SQLite genügt `define('DB_TYPE', 'sqlite');`, für MariaDB/MySQL sind es `DB_HOST`, `DB_NAME`, `DB_USER` und `DB_PASSWORD`. Der Webserver muss den Ordner `nibeapi/data` anlegen und beschreiben dürfen.
 4. Seite im Browser öffnen und unter **🔧 Einstellungen** die Verbindung zur Wärmepumpe eintragen und testen.
-5. Zwei Cronjobs einrichten, für Benachrichtigungen, Historie, InfluxDB und die Steuerung:
+5. Zwei Cronjobs einrichten, für Benachrichtigungen, Historie, InfluxDB, MQTT und die Steuerung:
 
 ```
 * * * * * /usr/bin/php /pfad/zu/nibeapi/notification-monitor.php >/dev/null 2>&1
@@ -93,11 +94,40 @@ Mit SQLite müssen die Cronjobs als Benutzer des Webservers laufen, z. B. mit `s
 - Das Zurücksetzen von Alarmen ist nach API-Vorgabe umgesetzt, funktioniert an der Anlage aber derzeit nicht.
 - Die **Steuerung** ist nach der Installation ausgeschaltet. Regeln zuerst mit „Live prüfen“ oder `php control-cron.php --dry-run` testen. Mehr dazu: [Anleitung zur Steuerung](nibeapi/UPGRADE_3.5.0.md#steuerung)
 
+## MQTT für Home Assistant und EEDC
+
+NibeAPI sendet Werte an einen MQTT-Broker, z. B. Mosquitto oder den Broker eines Victron Cerbo GX. Es sendet nur und empfängt nichts. Gebraucht wird die Datenbank und der Cronjob `notification-monitor.php`.
+
+1. Unter **🔧 Einstellungen → MQTT** den Broker eintragen, „Verbindung testen“ und „MQTT aktiv“ einschalten.
+2. Über **📋 Datenpunkte auswählen** festlegen, was gesendet wird. Ohne eigene Auswahl sind es Temperaturen, Gradminuten, Leistung, Verdichterfrequenz und die Energiezähler.
+3. In Home Assistant erscheint unter Einstellungen → Geräte & Dienste → MQTT das Gerät **Nibe**. Es muss denselben Broker verwenden.
+
+Geänderte Werte kommen beim nächsten Durchlauf an (höchstens eine Minute), alle Werte zusätzlich alle 5 Minuten. Bleiben sie 15 Minuten aus, zeigt Home Assistant „nicht verfügbar“. Liefert die Wärmepumpe keinen gültigen Wert, wird nichts gesendet, auch keine 0. Sensoren dürfen in Home Assistant umbenannt werden.
+
+| Topic | Inhalt |
+|---|---|
+| `nibeapi/<Seriennummer>/<API-ID>` | Wert als Zahl, das Präfix ist einstellbar |
+| `homeassistant/sensor/nibeapi_<Seriennummer>_<API-ID>/config` | Anmeldung in Home Assistant |
+
+**EEDC** bekommt die Zähler auf einem von zwei Wegen, bitte nur einen davon verwenden:
+
+- **Über Home Assistant:** in EEDC beim Gerät Wärmepumpe „Gesamtverbrauch“ als Stromverbrauch und „Gesamtproduktion“ als Wärme gesamt zuordnen.
+- **Direkt per MQTT:** in EEDC den Broker einrichten, danach unter Einstellungen → Datenquellen → „MQTT-Topics“ ein Topic der Wärmepumpe kopieren und in NibeAPI bei „EEDC-Topic“ einfügen.
+
+Zur Fehlersuche, `--dry-run` zeigt nur an, was gesendet würde:
+
+```bash
+php notification-monitor.php --test-mqtt
+php notification-monitor.php --dry-run --debug
+```
+
+Laufen zwei Installationen mit derselben Wärmepumpe, z. B. ein Testserver, MQTT nur auf einer davon einschalten.
+
 ## Datensicherung
 
 Unter **🔧 Einstellungen → 💾 Datensicherung** lässt sich die Datenbank sichern und wiederherstellen. Von allein wird jede Nacht um 3 Uhr gesichert, das übernimmt `notification-monitor.php`. Behalten werden je eine Sicherung der letzten 7 Tage, 4 Wochen und 6 Monate.
 
-- Eine Sicherung enthält alles aus der Datenbank: Einstellungen, Regeln, Historie, Alarme, Menüpunkte und Auswahlen. **Auch die Zugangsdaten** für Wärmepumpe, E-Mail, Telegram und InfluxDB stehen darin. Deshalb am besten eine Passphrase vergeben und die Anmeldung einschalten.
+- Eine Sicherung enthält alles aus der Datenbank: Einstellungen, Regeln, Historie, Alarme, Menüpunkte und Auswahlen. **Auch die Zugangsdaten** für Wärmepumpe, E-Mail, Telegram, InfluxDB und MQTT stehen darin. Deshalb am besten eine Passphrase vergeben und die Anmeldung einschalten.
 - Die `config.php` bzw. `.env` gehört nicht dazu, ebenso die Passphrase und der Zugang zum Sicherungsserver.
 - Eine Kopie auf einem anderen Gerät schützt vor einem Defekt des Datenträgers: herunterladen oder unter „Sicherungsserver“ ein NAS eintragen (SFTP).
 - Auf einem Testserver beim Wiederherstellen „Steuerung danach ausschalten“ ankreuzen, sonst steuern zwei Server dieselbe Wärmepumpe.

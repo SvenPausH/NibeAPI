@@ -236,6 +236,9 @@ function processApiData($rawData, $deviceId = null) {
             'modbusregistertype' => $point['metadata']['modbusRegisterType'] ?? '-',
             'value' => $calculatedValue . ($unit ? ' ' . $unit : ''),
             'rawvalue' => $intValue,
+            // Kein Wert in der Antwort: rawvalue ist dann 0, darf aber nicht als Messwert weitergegeben werden
+            'isMissing' => !isset($point['value']['integerValue']) || !is_numeric($point['value']['integerValue']),
+            'isOk' => $point['value']['isOk'] ?? true,
             'unit' => $unit,
             'divisor' => $divisor,
             'decimal' => $decimal,

@@ -1,5 +1,15 @@
 # Änderungen
 
+## Version 3.8.0
+- ✨ **MQTT für Home Assistant** (Einstellungen → MQTT): NibeAPI sendet ausgewählte Datenpunkte an einen MQTT-Broker, Home Assistant legt die Sensoren unter dem Gerät „Nibe“ von selbst an. NibeAPI sendet nur, über MQTT lässt sich nichts an der Wärmepumpe ändern. Standardmäßig ausgeschaltet.
+- ✨ Neue Seite **MQTT-Datenpunkte**: alle Datenpunkte mit aktuellem Wert durchsuchen und auswählen, was gesendet wird.
+- ✨ **EEDC** kann direkt beliefert werden: Stromverbrauch, Wärme, Leistung und Temperaturen kommen auf den Topics an, die EEDC für eine Wärmepumpe erwartet.
+- ✨ Die Wärmepumpe wird je Durchlauf nur noch einmal je Gerät nach den Datenpunkten gefragt. Bisher gab es für InfluxDB eine zweite Abfrage.
+- 🐛 InfluxDB: Fehlte ein Wert in der Antwort der Wärmepumpe, wurde 0 geschrieben. Jetzt wird er ausgelassen.
+- 🐛 InfluxDB: Nicht angeschlossene Fühler wurden trotz des Filters „-3.276“ mit -3276,8 °C geschrieben.
+- 🐛 InfluxDB: Energiezähler wie „Gesamtverbrauch“ wurden auf ganze kWh gerundet. Sie kommen jetzt mit einer Nachkommastelle an.
+- ! Die neue Tabelle `nibe_mqtt_punkte` wird automatisch angelegt. Hat der Datenbank-Benutzer kein Recht `CREATE`, bitte `db_update_3.8.0.sql` ausführen.
+
 ## Version 3.7.1
 - 🐛 Der Import von Nibe-Logdateien schlug mit MariaDB/MySQL bei jeder Zeile fehl, weil das Gerät nicht mitgespeichert wurde. Die Werte werden jetzt dem auf der Übersicht gewählten Gerät zugeordnet, der Import-Dialog zeigt es an.
 

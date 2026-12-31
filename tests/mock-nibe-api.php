@@ -16,6 +16,14 @@ function mockDefaults() {
             781  => ['Gradminuten', -3000, 10, 0, 'GM', true, -30000, 30000],
             5001 => ['Betriebsmodus', 0, 1, 0, '', true, -1, 5],
             5002 => ['Heizkurve', 7, 1, 0, '', true, 1, 15],
+            // für MQTT und InfluxDB (raw = null: kein Wert in der Antwort)
+            5     => ['Vorlauf (EP23-BT2)', -32768, 10, 1, '°C', false, 0, 0],
+            8     => ["Vor\u{00AD}lauf (BT2)", 316, 10, 1, '°C', false, 0, 0],
+            25158 => ['Energieprotokoll – Energieverbrauch für Heizung in der letzten Stunde', 39, 100, 2, 'kWh', false, 0, 0],
+            25165 => ['Energieprotokoll – Tatsächlicher Energieverbrauch', 36, 100, 2, 'kW', false, 0, 0],
+            27382 => ['Heizung, einschl. interner ZH', 108014, 10, 1, 'kWh', false, 0, 0],
+            28392 => ['Gesamtproduktion', 140828, 10, 0, 'kWh', false, 0, 0],
+            28393 => ['Gesamtverbrauch', 36904, 10, 0, 'kWh', false, 0, 0],
         ],
         1 => [   // "S135"
             6001 => ['Betriebsmodus', 0, 1, 0, '', true, -1, 5],
@@ -33,9 +41,9 @@ if (!$state) {
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 header('Content-Type: application/json');
 
-// Testhilfe: POST /mock/set?device=0&id=781&raw=-500
+// Testhilfe: POST /mock/set?device=0&id=781&raw=-500  (raw=null: Wert fehlt in der Antwort)
 if ($path === '/mock/set') {
-    $state[(int)$_GET['device']][(int)$_GET['id']][1] = (int)$_GET['raw'];
+    $state[(int)$_GET['device']][(int)$_GET['id']][1] = $_GET['raw'] === 'null' ? null : (int)$_GET['raw'];
     file_put_contents($stateFile, json_encode($state));
     echo '{"ok":true}';
     return;
@@ -70,6 +78,9 @@ if ($path === '/api/v1/devices') {
 
 if (preg_match('#^/api/v1/devices/(\d+)/points$#', $path, $m)) {
     $dev = (int)$m[1];
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') { // Anzahl der Abfragen zählen
+        file_put_contents(__DIR__ . '/mock-reads.log', "$dev\n", FILE_APPEND);
+    }
     if (is_file(__DIR__ . '/mock-fail') && (int)file_get_contents(__DIR__ . '/mock-fail') === $dev) {
         http_response_code(503);
         echo '{"error":"device offline"}';
@@ -108,6 +119,9 @@ if (preg_match('#^/api/v1/devices/(\d+)/points$#', $path, $m)) {
                 'variableType' => 'integer', 'variableSize' => 's16',
             ],
         ];
+        if ($raw === null) {
+            unset($out[(string)$id]['value']['integerValue']);
+        }
     }
     echo json_encode($out);
     return;

@@ -16,13 +16,15 @@
  * - php notification-monitor.php --test-email         Sendet Test-E-Mail
  * - php notification-monitor.php --test-telegram      Sendet Test-Telegram
  * - php notification-monitor.php --test-influx        Testet InfluxDB Verbindung
+ * - php notification-monitor.php --test-mqtt          Testet die Verbindung zum MQTT-Broker
+ * - php notification-monitor.php --dry-run --debug    Zeigt u. a., was per MQTT gesendet würde
  * - php notification-monitor.php --test-all           Testet E-Mail, Telegram UND InfluxDB
  * - php notification-monitor.php --dry-run            Alles prüfen, nichts senden
  */
 
 // Kommandozeilen-Argumente parsen
-$options = getopt('', ['debug', 'test-email', 'test-telegram', 'test-influx', 'test-all', 'dry-run']);
-$debugMode = isset($options['debug']) || isset($options['test-email']) || isset($options['test-telegram']) || isset($options['test-influx']) || isset($options['test-all']);
+$options = getopt('', ['debug', 'test-email', 'test-telegram', 'test-influx', 'test-mqtt', 'test-all', 'dry-run']);
+$debugMode = isset($options['debug']) || isset($options['test-mqtt']) || isset($options['test-email']) || isset($options['test-telegram']) || isset($options['test-influx']) || isset($options['test-all']);
 $testEmailMode = isset($options['test-email']) || isset($options['test-all']);
 $testTelegramMode = isset($options['test-telegram']) || isset($options['test-all']);
 $testInfluxMode = isset($options['test-influx']) || isset($options['test-all']);
@@ -64,6 +66,8 @@ require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/influxdb.php'; // NEU!
+require_once __DIR__ . '/selections.php';
+require_once __DIR__ . '/mqtt-lib.php';
 
 consoleLog("=== Nibe Notification Monitor gestartet ===", null, 'INFO');
 
@@ -105,6 +109,14 @@ if ($testInfluxMode) {
     if (!isset($options['test-all'])) exit(0);
 }
 
+if (isset($options['test-mqtt']) || isset($options['test-all'])) {
+    consoleLog("=== MQTT TEST-MODUS ===", null, 'INFO');
+    $test = MQTT_HOST === '' ? ['ok' => false, 'message' => 'Es ist kein MQTT-Broker eingetragen.']
+        : nibeMqttTest(MQTT_HOST, MQTT_PORT, MQTT_USERNAME, MQTT_PASSWORD, MQTT_TLS, MQTT_TLS_VERIFY);
+    consoleLog($test['message'], null, $test['ok'] ? 'SUCCESS' : 'ERROR');
+    if (!isset($options['test-all'])) exit($test['ok'] ? 0 : 1);
+}
+
 if ($dryRunMode) {
     consoleLog("=== DRY-RUN MODUS (keine Benachrichtigungen werden gesendet) ===", null, 'WARNING');
 }
@@ -128,6 +140,7 @@ consoleLog("Konfiguration:", [
     'E-Mail' => $emailEnabled ? 'AKTIV' : 'INAKTIV',
     'Telegram' => $telegramEnabled ? 'AKTIV' : 'INAKTIV',
     'InfluxDB' => $influxEnabled ? 'AKTIV' : 'INAKTIV',
+    'MQTT' => MQTT_ENABLED ? 'AKTIV' : 'INAKTIV',
     'Min Severity' => defined('NOTIFY_MIN_SEVERITY') ? NOTIFY_MIN_SEVERITY : 1,
     'Cooldown' => (defined('NOTIFY_COOLDOWN_MINUTES') ? NOTIFY_COOLDOWN_MINUTES : 5) . ' Minuten'
 ], 'INFO');
@@ -216,6 +229,7 @@ try {
     
     $totalNewDatapoints = 0;
     $totalUpdatedDatapoints = 0;
+    $pointsByDevice = []; // Werte dieses Durchlaufs, auch für InfluxDB und MQTT
     
     // SCHRITT 2: Datenpunkte aktualisieren für jedes Device
     foreach ($devices as $device) {
@@ -234,6 +248,7 @@ try {
             }
             
             $data = processApiData($rawData, $deviceId);
+            $pointsByDevice[$deviceId] = $data;
             consoleLog("     └─ {count} Datenpunkte von API", ['count' => count($data)], 'DEBUG');
             
             // Datenpunkte in Master-Tabelle speichern/aktualisieren
@@ -350,16 +365,11 @@ try {
             consoleLog("  └─ Device {$deviceId}: {$device['name']}", null, 'DEBUG');
             
             try {
-                // API-Daten abrufen (falls noch nicht vorhanden)
-                $apiUrl = API_BASE_URL . '/api/' . API_VERSION . '/devices/' . $deviceId . '/points';
-                $jsonData = fetchApiData($apiUrl, API_KEY, API_USERNAME, API_PASSWORD);
-                $rawData = json_decode($jsonData, true);
-                
-                if (json_last_error() !== JSON_ERROR_NONE) {
-                    throw new Exception('JSON Dekodierungs-Fehler');
+                // Werte aus Schritt 2 verwenden, die Wärmepumpe wird nur einmal je Durchlauf abgefragt
+                if (!isset($pointsByDevice[$deviceId])) {
+                    throw new Exception('keine Werte, die Abfrage in Schritt 2 ist fehlgeschlagen');
                 }
-                
-                $data = processApiData($rawData, $deviceId);
+                $data = $pointsByDevice[$deviceId];
                 
                 // In InfluxDB schreiben
                 if (!$dryRunMode) {
@@ -392,6 +402,26 @@ try {
         
     } else {
         consoleLog("  ⊘ InfluxDB ist deaktiviert", null, 'INFO');
+    }
+    
+    // ============================================================================
+    // MQTT (Home Assistant, EEDC) - nach InfluxDB, damit ein Ausfall des Brokers dort nichts verzögert
+    // ============================================================================
+    
+    consoleLog("\n[MQTT] Werte senden...", null, 'INFO');
+    
+    if (MQTT_ENABLED) {
+        $mqttResult = nibeMqttRun($pointsByDevice, $devices, $dryRunMode, function ($m) {
+            consoleLog("  └─ " . $m, null, 'DEBUG');
+        });
+        if ($mqttResult['error'] !== '') {
+            consoleLog("  ✗ MQTT: " . $mqttResult['error'], null, 'ERROR');
+        } else {
+            consoleLog("  ✓ MQTT: {$mqttResult['sent']} Werte " . ($dryRunMode ? 'würden gesendet (DRY-RUN)' : 'gesendet')
+                . ", {$mqttResult['skipped']} ohne gültigen Wert", null, 'SUCCESS');
+        }
+    } else {
+        consoleLog("  ⊘ MQTT ist deaktiviert", null, 'INFO');
     }
     
     // ============================================================================

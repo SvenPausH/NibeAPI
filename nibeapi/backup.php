@@ -405,7 +405,7 @@ sudo chown <?php echo $e(nibeProcessUser()); ?> <?php echo $e(__DIR__); ?>/data<
     <?php endif; ?>
     <?php if (!nibeAuthEnabled()): ?>
         <div class="set-msg set-warn">🔓 Die Anmeldung ist ausgeschaltet. Jeder in deinem Netz kann hier Sicherungen herunterladen und
-            einspielen. Sie enthalten auch die gespeicherten Zugangsdaten (Wärmepumpe, E-Mail, Telegram, InfluxDB).
+            einspielen. Sie enthalten auch die gespeicherten Zugangsdaten (Wärmepumpe, E-Mail, Telegram, InfluxDB, MQTT).
             <a href="einstellungen.php#g_login">Anmeldung einschalten</a></div>
     <?php endif; ?>
 

@@ -8,7 +8,7 @@
  */
 
 /**
- * Legt fehlende Tabellen der Version 3.5.0 an (db_update_3.5.0.sql).
+ * Legt fehlende Tabellen der Versionen 3.5.0 (db_update_3.5.0.sql) und 3.8.0 (MQTT) an.
  * Läuft pro Request höchstens einmal und prüft vorher mit einer billigen Abfrage.
  */
 function ensureExtensionTables() {
@@ -23,6 +23,16 @@ function ensureExtensionTables() {
     $needed = ['nibe_auswahl', 'nibe_auswahl_punkte', 'nibe_regeln',
                'nibe_regel_bedingungen', 'nibe_regel_aktionen', 'nibe_regel_log'];
     $existing = nibeDbTables($pdo);
+    if (!in_array('nibe_mqtt_punkte', $existing, true)) {
+        try {
+            $pdo->exec(nibeDbMqttTable());
+        } catch (PDOException $e) {
+            $done = false;
+            debugLog('Tabellen-Installation fehlgeschlagen', ['stmt' => 'nibe_mqtt_punkte', 'error' => $e->getMessage()], 'ERROR');
+            throw new Exception('Tabelle nibe_mqtt_punkte konnte nicht angelegt werden: ' . $e->getMessage()
+                . '. Bitte die Datei db_update_3.8.0.sql manuell in der Datenbank ausführen (z. B. in phpMyAdmin).');
+        }
+    }
     if (!array_diff($needed, $existing)) {
         return;
     }

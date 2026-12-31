@@ -76,6 +76,12 @@ function shouldHideValue($point, $hideValues) {
             return true;
         }
         
+        // Schreibweise der Übersicht mit Tausenderpunkt: „-3.276“ steht für -3.276,8 °C (Fühler nicht angeschlossen)
+        if (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $hideValueStr) && is_numeric($calculatedValue)
+            && number_format((float)(int)$calculatedValue, 0, ',', '.') === $hideValueStr) {
+            return true;
+        }
+        
         // Vergleich mit Toleranz für Floating Point
         if (is_numeric($hideValue) && is_numeric($calculatedValue)) {
             if (abs($calculatedValue - (float)$hideValue) < 0.001) {
@@ -140,6 +146,12 @@ function writeToInfluxDB($datapoints, $deviceId) {
         }
         
         if (!$shouldWrite) {
+            $skipped++;
+            continue;
+        }
+        
+        // Kein Wert in der Antwort der Wärmepumpe: nichts schreiben, auch keine 0
+        if (!empty($point['isMissing'])) {
             $skipped++;
             continue;
         }
@@ -267,7 +279,10 @@ function buildInfluxLineProtocol($point, $deviceId) {
             $tags .= ",type=input";
         }
         
-        // Value berechnen (mit Divisor)
+        // Value berechnen (mit Divisor). Zähler in voller Auflösung, die Anzeige rundet manche auf ganze kWh
+        if (in_array($point['unit'] ?? '', ['kWh', 'Wh', 'MWh'], true) && $divisor > 1) {
+            $decimal = max($decimal, (int)ceil(log10($divisor) - 1e-9));
+        }
         $value = $divisor > 1 ? round($rawValue / $divisor, $decimal) : $rawValue;
         
         // Timestamp in UTC-0 Nanosekunden

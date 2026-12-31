@@ -23,7 +23,7 @@ Beim ersten Start passiert automatisch:
 - Steuerung (`control-cron.php`) und Alarm-Überwachung (`notification-monitor.php`)
   laufen jede Minute im Hintergrund, jeweils zur vollen Minute und unabhängig voneinander –
   ein Cronjob ist nicht nötig. `notification-monitor.php` aktualisiert dabei auch die Datenpunkte
-  in der Datenbank und schreibt nach InfluxDB.
+  in der Datenbank, schreibt nach InfluxDB und sendet per MQTT.
 - Die Steuerung ist anfangs ausgeschaltet und wird unter Einstellungen → Steuerung eingeschaltet.
 
 Logs ansehen: `docker compose logs -f nibeapi`
@@ -66,7 +66,7 @@ Eine bestimmte Version statt `latest` nutzen: in der `compose.yaml` z.B. `ghcr.i
 ## Einstellungen
 
 In der `.env` stehen nur die Grunddaten: Port, Zeitzone, Zugang zur Wärmepumpe und das
-Datenbank-Passwort. **Alle anderen Einstellungen** (E-Mail, Telegram, InfluxDB, Steuerung, …)
+Datenbank-Passwort. **Alle anderen Einstellungen** (E-Mail, Telegram, InfluxDB, MQTT, Steuerung, …)
 werden im Browser über **🔧 Einstellungen** gemacht und in der Datenbank gespeichert.
 Sie gelten sofort, ein Neustart des Containers ist nicht nötig.
 

@@ -27,7 +27,7 @@ const NIBE_BACKUP_MAX_LINE = 16777216;
 const NIBE_BACKUP_TABLES = [
     'nibe_settings', 'nibe_device', 'nibe_datenpunkte', 'nibe_datenpunkte_log', 'nibe_menuepunkte',
     'nibe_notifications', 'nibe_auswahl', 'nibe_auswahl_punkte', 'nibe_regeln', 'nibe_regel_bedingungen',
-    'nibe_regel_aktionen', 'nibe_regel_log',
+    'nibe_regel_aktionen', 'nibe_regel_log', 'nibe_mqtt_punkte',
 ];
 
 class NibePassphraseException extends Exception {
