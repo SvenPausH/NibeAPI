@@ -18,3 +18,4 @@ nibeapi/config-alt-*.php
 tests/mock-state.json
 tests/mock-writes.log
 tests/mock-fail
+tests/mock-reads.log
