@@ -225,6 +225,23 @@
         }));
     }
 
+    // ------------------------------------------------------------------ Datenbank wechseln
+
+    const sw = $('#bkSwitch');
+    if (sw) {
+        sw.addEventListener('click', async () => {
+            const d = sw.dataset;
+            if (!await ask('Zu ' + d.label + ' wechseln', [
+                el('p', 'NibeAPI sichert zuerst alles, überträgt die Daten nach ' + d.label + ' und stellt dann um. Bei einer großen Historie kann das '
+                    + 'einige Minuten dauern.'),
+                el('p', 'Klappt etwas nicht, bleibt es bei ' + d.from + '. Daten aus einem früheren Wechsel in ' + d.label
+                    + ' werden ersetzt und vorher gesichert.')
+            ], 'Jetzt wechseln')) return;
+            busy('Die Daten werden übertragen, bitte die Seite geöffnet lassen …', async () =>
+                reload((await post('switch', { to: d.to })).message));
+        });
+    }
+
     // ------------------------------------------------------------------ Einstellungen
 
     const auth = $('#svAuth');

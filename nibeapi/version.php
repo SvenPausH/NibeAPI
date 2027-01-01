@@ -7,4 +7,4 @@
  * sonst bricht der automatische Docker-Build mit einem Hinweis ab.
  */
 
-const NIBEAPI_VERSION = '3.8.0';
+const NIBEAPI_VERSION = '3.9.0';

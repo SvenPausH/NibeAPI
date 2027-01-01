@@ -83,6 +83,8 @@ if (!empty(nibeSettingsState()['error'])) {
     exit(1);
 }
 
+nibeCronSeen('monitor');
+
 // Automatische Datensicherung: läuft ganz am Ende, auch wenn der Monitor vorher abbricht
 if (!array_diff(array_keys($options), ['debug'])) {
     require_once __DIR__ . '/selections.php';

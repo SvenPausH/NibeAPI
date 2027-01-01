@@ -209,6 +209,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . ($r['skipped'] ? ' ' . $r['skipped'] . ' doppelte wurden übersprungen.' : '')
                     . ' Der vorherige Stand liegt als Sicherheitskopie in der Liste.']);
 
+            case 'switch':
+                $to = (string)($_POST['to'] ?? '');
+                if (!in_array($to, ['mysql', 'sqlite'], true)) {
+                    throw new Exception('Ungültige Anfrage.');
+                }
+                $r = nibeBackupSwitch($to);
+                backupReply(['ok' => true, 'message' => 'NibeAPI benutzt jetzt ' . nibeDbLabel() . '. '
+                    . number_format($r['rows'], 0, ',', '.') . ' Datensätze übernommen.'
+                    . ($r['skipped'] ? ' ' . $r['skipped'] . ' doppelte wurden übersprungen.' : '')]);
+
             case 'settings':
                 $time = (string)($_POST['time'] ?? '');
                 $weekday = (int)($_POST['weekday'] ?? 0);
@@ -343,7 +353,7 @@ if (USE_DB) {
 $cronError = USE_DB && !$dbError ? nibeBackupCronStatus() : '';
 $when = fn(int $t) => $t > 0 ? date('d.m.Y H:i', $t) : 'noch keine';
 $size = fn(int $b) => $b < 1048576 ? number_format(max(1, $b / 1024), 0, ',', '.') . ' KB' : number_format($b / 1048576, 1, ',', '.') . ' MB';
-$kinds = ['auto' => 'automatisch', 'manual' => 'manuell', 'safety' => 'vor Wiederherstellung'];
+$kinds = ['auto' => 'automatisch', 'manual' => 'manuell', 'safety' => 'Sicherheitskopie'];
 $days = ['jeden Tag', 'montags', 'dienstags', 'mittwochs', 'donnerstags', 'freitags', 'samstags', 'sonntags'];
 
 function backupKeepFields(array $keep): void {
@@ -550,26 +560,23 @@ sudo chown <?php echo $e(nibeProcessUser()); ?> <?php echo $e(__DIR__); ?>/data<
 
     <fieldset class="set-group" id="wechsel">
         <legend>Datenbank wechseln</legend>
-        <p class="bk-text">Zurzeit wird <b><?php echo $e(nibeDbLabel()); ?></b> benutzt. Eine Sicherung passt zu beiden Datenbanken, so kommst du ohne
-            Datenverlust von der einen zur anderen.</p>
-        <details>
-            <summary><?php echo nibeDbIsSqlite() ? 'Von SQLite zu MariaDB/MySQL' : 'Von MariaDB/MySQL zu SQLite'; ?></summary>
-            <ol class="bk-steps">
-                <li>Oben auf „Jetzt sichern“ klicken<?php echo $isDocker ? ' und die Sicherung herunterladen' : ''; ?>.</li>
-                <?php if (nibeDbIsSqlite()): ?>
-                    <li><?php echo $isDocker
-                        ? 'Auf die <code>compose.yaml</code> mit MariaDB umstellen und <code>DB_PASSWORD</code> in der <code>.env</code> setzen (siehe DOCKER.md).'
-                        : 'Eine leere Datenbank anlegen, <code>db_nibeapi.sql</code> importieren und in der <code>config.php</code> die Zeile mit <code>DB_TYPE</code> entfernen. <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_USER</code> und <code>DB_PASSWORD</code> müssen dort stehen.'; ?></li>
-                <?php else: ?>
-                    <li><?php echo $isDocker
-                        ? 'Auf die <code>compose.sqlite.yaml</code> umstellen (siehe DOCKER.md).'
-                        : 'In der <code>config.php</code> diese Zeile ergänzen, der Rest kann stehen bleiben:<pre>define(\'DB_TYPE\', \'sqlite\');</pre>'; ?></li>
-                <?php endif; ?>
-                <li>Diese Seite neu laden. Die neue Datenbank ist noch leer, auch die Anmeldung ist noch aus.</li>
-                <li><?php echo $isDocker ? 'Die heruntergeladene Datei über „Sicherungsdatei einspielen“ auswählen' : 'In der Liste bei der Sicherung aus Schritt 1 auf „Wiederherstellen“ klicken'; ?>.</li>
-            </ol>
-            <p class="bk-text">Die alte Datenbank wird dabei nicht verändert. Zum Zurückwechseln genügt es, Schritt 2 rückgängig zu machen.</p>
-        </details>
+        <?php $to = nibeDbIsSqlite() ? 'mysql' : 'sqlite';
+              $toLabel = $to === 'sqlite' ? 'SQLite' : 'MariaDB/MySQL';
+              $problem = $dbError ? '' : nibeBackupSwitchProblem($to); ?>
+        <p class="bk-text">Zurzeit wird <b><?php echo $e(nibeDbLabel()); ?></b> benutzt.
+            <?php echo $to === 'sqlite'
+                ? 'SQLite ist eine einzelne Datei und braucht keinen Datenbank-Server.'
+                : 'MariaDB/MySQL braucht einen eigenen Datenbank-Server.'; ?></p>
+        <?php if ($problem === ''): ?>
+            <p class="bk-text">Beim Wechsel werden alle Daten und Einstellungen übernommen. Die bisherige Datenbank bleibt erhalten, du kannst
+                jederzeit zurückwechseln.</p>
+            <div class="bk-buttons">
+                <button type="button" class="set-btn-test" id="bkSwitch" data-to="<?php echo $to; ?>" data-label="<?php echo $toLabel; ?>"
+                    data-from="<?php echo $e(nibeDbLabel()); ?>">Zu <?php echo $toLabel; ?> wechseln</button>
+            </div>
+        <?php else: ?>
+            <div class="set-hint">Ein Wechsel zu <?php echo $toLabel; ?> ist zurzeit nicht möglich: <?php echo $e($problem); ?></div>
+        <?php endif; ?>
     </fieldset>
     <?php endif; ?>
 </div>

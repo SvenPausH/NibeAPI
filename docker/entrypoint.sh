@@ -24,6 +24,13 @@ if ! runuser -u www-data -- test -w /data; then
     chown www-data:www-data /data || log "WARNUNG: /data ist für www-data nicht beschreibbar."
 fi
 
+# Wurde die Datenbank auf der Seite Datensicherung gewechselt, gilt diese Auswahl
+CHOSEN="$(runuser -u www-data -- php -r 'require "/var/www/html/config.php"; require "/var/www/html/db.php"; echo nibeDbType();' 2>/dev/null || true)"
+case "$CHOSEN" in
+    mysql|sqlite) DB_TYPE="$CHOSEN" ;;
+esac
+[ "$USE_DB" = "true" ] && log "Datenbank: $DB_TYPE"
+
 if [ "$USE_DB" = "true" ] && [ "$DB_TYPE" != "sqlite" ] && [ "${DB_AUTO_INIT:-true}" = "true" ]; then
     export MYSQL_PWD="${DB_PASSWORD:-}"
     DB_ARGS=(-h "${DB_HOST:-db}" -P "${DB_PORT:-3306}" -u "${DB_USER:-nibeapi}" --skip-ssl)

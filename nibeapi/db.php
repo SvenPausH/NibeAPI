@@ -7,12 +7,64 @@
  *   'mysql'   MariaDB / MySQL (Standard, wie bisher)
  *   'sqlite'  eine einzelne Datei, es wird kein Datenbank-Server benötigt
  *
+ * Auf der Seite Datensicherung lässt sich die Datenbank per Klick wechseln. Diese Auswahl steht in der
+ * Datei database.json im Datenordner und gilt, bis jemand DB_TYPE in der config.php bzw. .env ändert.
+ *
  * Die Abfragen im übrigen Code laufen mit beiden Datenbanken. Wo sich die SQL-Sprache
  * unterscheidet, gibt es hier kleine Hilfsfunktionen.
  */
 
 function nibeDbIsSqlite(): bool {
-    return defined('DB_TYPE') && strtolower(trim((string)DB_TYPE)) === 'sqlite';
+    return nibeDbType() === 'sqlite';
+}
+
+/** In config.php bzw. .env eingetragene Datenbank */
+function nibeDbConfiguredType(): string {
+    return defined('DB_TYPE') && strtolower(trim((string)DB_TYPE)) === 'sqlite' ? 'sqlite' : 'mysql';
+}
+
+/** Benutzte Datenbank: 'mysql' oder 'sqlite'. $use schaltet für diesen Aufruf um (beim Wechseln der Datenbank). */
+function nibeDbType(?string $use = null): string {
+    static $type = null;
+    if ($use !== null) {
+        $type = $use;
+    }
+    if ($type === null) {
+        $type = nibeDbConfiguredType();
+        $choice = json_decode((string)@file_get_contents(nibeDbChoiceFile()), true);
+        if (is_array($choice) && ($choice['config'] ?? '') === $type && in_array($choice['type'] ?? '', ['mysql', 'sqlite'], true)) {
+            $type = $choice['type'];
+        }
+    }
+    return $type;
+}
+
+/** Liegt direkt in data/ und nicht im geschützten Unterordner, damit auch Cronjobs anderer Benutzer sie lesen können */
+function nibeDbChoiceFile(): string {
+    $fixed = nibeDataDirFixed();
+    return ($fixed !== '' ? $fixed : __DIR__ . '/data') . '/database.json';
+}
+
+/** Merkt sich die per Klick gewählte Datenbank */
+function nibeDbSaveChoice(string $type): void {
+    $file = nibeDbChoiceFile();
+    $json = json_encode(['type' => $type, 'config' => nibeDbConfiguredType()]);
+    $tmp = $file . '.tmp';
+    if (@file_put_contents($tmp, $json) !== strlen($json) || !@chmod($tmp, 0644) || !@rename($tmp, $file)) {
+        @unlink($tmp);
+        throw new Exception('Der Webserver darf nicht in den Ordner ' . dirname($file) . ' schreiben.');
+    }
+    nibeFixOwner($file);
+}
+
+/** Sind in der config.php bzw. .env Zugangsdaten für MariaDB/MySQL eingetragen? */
+function nibeDbHasMysqlConfig(): bool {
+    foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'] as $k) {
+        if (!defined($k) || (string)constant($k) === '') {
+            return false;
+        }
+    }
+    return true;
 }
 
 /** Name für die Anzeige */
@@ -33,14 +85,17 @@ function nibeDbLabel(): string {
  *
  * @throws Exception wenn es das Verzeichnis nicht gibt und es nicht angelegt werden kann
  */
+function nibeDataDirFixed(): string {
+    return rtrim(defined('NIBE_DATA_DIR') ? (string)NIBE_DATA_DIR : (getenv('NIBEAPI_DOCKER') === '1' ? '/data' : ''), '/');
+}
+
 function nibeDataDir(): string {
     static $dir = null;
     if ($dir !== null) {
         return $dir;
     }
-    $fixed = defined('NIBE_DATA_DIR') ? (string)NIBE_DATA_DIR : (getenv('NIBEAPI_DOCKER') === '1' ? '/data' : '');
-    if ($fixed !== '') {
-        $d = rtrim($fixed, '/');
+    $d = nibeDataDirFixed();
+    if ($d !== '') {
         if (!is_dir($d) && !@mkdir($d, 0700, true) && !is_dir($d)) {
             throw new Exception('Das Datenverzeichnis ' . $d . ' fehlt und kann nicht angelegt werden.');
         }
@@ -124,7 +179,32 @@ function nibeDbConnect(bool $raw = false, array $options = []): PDO {
     }
     $options += [PDO::ATTR_EMULATE_PREPARES => false];
     $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . (defined('DB_CHARSET') ? DB_CHARSET : 'utf8mb4');
-    return new PDO($dsn, DB_USER, DB_PASSWORD, $options);
+    $pdo = new PDO($dsn, DB_USER, DB_PASSWORD, $options);
+    // Darf dieser Benutzer (Cronjob) die Auswahl im Datenordner nicht lesen, steht der Wechsel auch in der alten
+    // Datenbank. Sonst würde die Steuerung mit den veralteten Regeln weiterlaufen.
+    $dir = dirname(nibeDbChoiceFile());
+    if (is_dir($dir) && !is_executable($dir) && nibeDbMovedTo($pdo) === 'sqlite') {
+        throw new Exception('NibeAPI benutzt jetzt SQLite, aber der Benutzer „' . nibeProcessUser() . '“ darf den Ordner '
+            . $dir . ' nicht lesen. Der Cronjob muss als derselbe Benutzer laufen wie der Webserver.');
+    }
+    return $pdo;
+}
+
+/** Vermerk in der MariaDB/MySQL-Datenbank, dass zu einer anderen Datenbank gewechselt wurde */
+function nibeDbMovedTo(PDO $pdo, ?string $set = null): string {
+    try {
+        if ($set !== null) {
+            $pdo->prepare("DELETE FROM nibe_system_config WHERE config_key = 'db_moved_to'")->execute();
+            if ($set !== '') {
+                $pdo->prepare("INSERT INTO nibe_system_config (config_key, value) VALUES ('db_moved_to', ?)")->execute([$set]);
+            }
+            return $set;
+        }
+        $rows = $pdo->query("SELECT value FROM nibe_system_config WHERE config_key = 'db_moved_to'")->fetchAll(PDO::FETCH_COLUMN);
+        return (string)($rows[0] ?? '');
+    } catch (PDOException $e) {
+        return '';
+    }
 }
 
 function nibeSqliteFile(): string {

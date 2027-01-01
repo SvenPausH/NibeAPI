@@ -130,6 +130,26 @@ restoreFile($path, '', true);
 ok($pdo->query("SELECT value FROM nibe_settings WHERE name = 'CONTROL_ENABLED'")->fetchColumn() === 'false', 'Steuerung wird auf Wunsch ausgeschaltet');
 restoreFile($path);
 
+if (nibeDbHasMysqlConfig()) { // braucht beide Datenbanken
+    section('Datenbank wechseln');
+    $from = nibeDbType();
+    $to = $from === 'mysql' ? 'sqlite' : 'mysql';
+    $meta = nibeSettingsReadRows(getDbConnection())[1];
+    nibeBackupSwitch($to);
+    ok(nibeDbType() === $to && content() === $before, 'alle Daten sind in ' . nibeDbLabel());
+    ok(nibeSettingsReadRows(getDbConnection())[1] == $meta, 'auch die Angaben zu dieser Installation');
+    $check = fn() => shell_exec('php -r ' . escapeshellarg('const NIBE_NO_AUTH = true; require "' . __DIR__ . '/../nibeapi/bootstrap.php"; echo nibeDbType(), LANGUAGE;'));
+    ok($check() === $to . LANGUAGE, 'der nächste Aufruf benutzt ' . nibeDbLabel());
+    throws(fn() => nibeBackupSwitch($to), 'bereits benutzt', 'doppelter Wechsel abgelehnt');
+    getDbConnection()->exec("DELETE FROM nibe_regel_log");
+    $changed = content();
+    nibeBackupSwitch($from);
+    ok(nibeDbType() === $from && content() === $changed, 'zurückgewechselt, mit den neueren Daten');
+    restoreFile($path);
+    $pdo = getDbConnection();
+    unlink(nibeDbChoiceFile());
+}
+
 section('Verschlüsselung');
 $pw = 'ein langer Satz mit ß';
 $enc = nibeBackupCreate('manual', $pw);

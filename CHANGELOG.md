@@ -1,5 +1,9 @@
 # Änderungen
 
+## Version 3.9.0
+- ✨ **Datenbank per Klick wechseln** (Datensicherung → Datenbank wechseln): NibeAPI sichert alles, überträgt die Daten von MariaDB/MySQL nach SQLite oder zurück und stellt um. Die `config.php` muss dafür nicht mehr geändert werden, die bisherige Datenbank bleibt erhalten.
+- ✨ Vor dem Wechsel zu SQLite wird geprüft, ob die Cronjobs in die Datenbankdatei schreiben dürfen.
+
 ## Version 3.8.0
 - ✨ **MQTT für Home Assistant** (Einstellungen → MQTT): NibeAPI sendet ausgewählte Datenpunkte an einen MQTT-Broker, Home Assistant legt die Sensoren unter dem Gerät „Nibe“ von selbst an. NibeAPI sendet nur, über MQTT lässt sich nichts an der Wärmepumpe ändern. Standardmäßig ausgeschaltet.
 - ✨ Neue Seite **MQTT-Datenpunkte**: alle Datenpunkte mit aktuellem Wert durchsuchen und auswählen, was gesendet wird.

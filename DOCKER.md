@@ -35,12 +35,11 @@ Die Datei als `compose.yaml` speichern und wie oben starten. `DB_PASSWORD` wird 
 
 **Von MariaDB zu SQLite wechseln:**
 
-1. Unter Einstellungen → Datensicherung auf „Jetzt sichern“ klicken und die Sicherung herunterladen.
-2. `docker compose down` ausführen. Die Daten von MariaDB bleiben im Volume `db-data` erhalten (nicht `down -v` benutzen).
-3. `compose.yaml` umbenennen, `compose.sqlite.yaml` als `compose.yaml` speichern, `docker compose up -d`.
-4. Unter Einstellungen → Datensicherung „Sicherungsdatei einspielen“ und die Datei aus Schritt 1 auswählen.
+1. Unter Einstellungen → Datensicherung → „Datenbank wechseln“ auf „Zu SQLite wechseln“ klicken. NibeAPI überträgt alle Daten und benutzt danach SQLite.
+2. Wenn alles läuft, wird der Datenbank-Container nicht mehr gebraucht: `compose.yaml` umbenennen, `compose.sqlite.yaml` im selben Ordner
+   als `compose.yaml` speichern und `docker compose up -d --remove-orphans` ausführen. Die alten Daten bleiben im Volume `db-data` erhalten.
 
-Zurück geht es genauso mit der ursprünglichen `compose.yaml`.
+Voraussetzung für Schritt 2 ist das Volume `nibeapi-data` in der bisherigen `compose.yaml` (seit 3.7.0 enthalten), denn dort liegt die SQLite-Datei.
 
 ## Datensicherung
 

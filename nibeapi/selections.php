@@ -12,11 +12,11 @@
  * Läuft pro Request höchstens einmal und prüft vorher mit einer billigen Abfrage.
  */
 function ensureExtensionTables() {
-    static $done = false;
-    if ($done) {
+    static $done = '';
+    if ($done === nibeDbType()) {
         return;
     }
-    $done = true;
+    $done = nibeDbType();
 
     $pdo = getDbConnection();
 
@@ -27,7 +27,7 @@ function ensureExtensionTables() {
         try {
             $pdo->exec(nibeDbMqttTable());
         } catch (PDOException $e) {
-            $done = false;
+            $done = '';
             debugLog('Tabellen-Installation fehlgeschlagen', ['stmt' => 'nibe_mqtt_punkte', 'error' => $e->getMessage()], 'ERROR');
             throw new Exception('Tabelle nibe_mqtt_punkte konnte nicht angelegt werden: ' . $e->getMessage()
                 . '. Bitte die Datei db_update_3.8.0.sql manuell in der Datenbank ausführen (z. B. in phpMyAdmin).');
@@ -62,7 +62,7 @@ function ensureExtensionTables() {
         } catch (PDOException $e) {
             $what = preg_match('/TABLE IF NOT EXISTS `?(\w+)`?/i', $stmt, $m) ? 'Tabelle ' . $m[1] : 'Statement';
             debugLog('Tabellen-Installation fehlgeschlagen', ['stmt' => $what, 'error' => $e->getMessage()], 'ERROR');
-            $done = false; // beim nächsten Aufruf erneut versuchen
+            $done = ''; // beim nächsten Aufruf erneut versuchen
             throw new Exception("$what konnte nicht angelegt werden: " . $e->getMessage() . '.' . $hint);
         }
     }

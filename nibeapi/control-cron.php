@@ -46,6 +46,7 @@ if (!USE_DB) {
     ctlOut('Die Steuerung benötigt die Datenbank (USE_DB = true)', 'ERROR');
     exit(1);
 }
+nibeCronSeen('control');
 if (!controlSetting('CONTROL_ENABLED', false)) {
     ctlOut('Steuerung ist in den Einstellungen deaktiviert (CONTROL_ENABLED = false)', 'WARNING');
     exit(0);

@@ -421,11 +421,8 @@ function nibeSettingsToText(array $f, $value): string {
 // ============================================================================
 
 function nibeSettingsPdo(): PDO {
-    static $pdo = null;
-    if ($pdo === null) {
-        $pdo = nibeDbConnect(false, [PDO::ATTR_TIMEOUT => 5]);
-    }
-    return $pdo;
+    static $pdo = [];
+    return $pdo[nibeDbType()] ??= nibeDbConnect(false, [PDO::ATTR_TIMEOUT => 5]);
 }
 
 function nibeSettingsCreateTable(PDO $pdo): void {

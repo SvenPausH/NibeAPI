@@ -132,7 +132,7 @@ Unter **🔧 Einstellungen → 💾 Datensicherung** lässt sich die Datenbank s
 - Eine Kopie auf einem anderen Gerät schützt vor einem Defekt des Datenträgers: herunterladen oder unter „Sicherungsserver“ ein NAS eintragen (SFTP).
 - Auf einem Testserver beim Wiederherstellen „Steuerung danach ausschalten“ ankreuzen, sonst steuern zwei Server dieselbe Wärmepumpe.
 
-**Von MariaDB/MySQL zu SQLite wechseln** (oder zurück): sichern, `DB_TYPE` in der `config.php` ändern, Sicherung wiederherstellen. Die alte Datenbank bleibt dabei unverändert. SQL-Dateien aus phpMyAdmin oder `mysqldump` können nicht eingespielt werden, bitte immer die Sicherung von NibeAPI nehmen.
+**Von MariaDB/MySQL zu SQLite wechseln** (oder zurück): auf der Seite Datensicherung unter „Datenbank wechseln“ auf den Knopf klicken. NibeAPI sichert, überträgt alle Daten und stellt um. Die bisherige Datenbank bleibt erhalten. Die Auswahl gilt, bis `DB_TYPE` in der `config.php` bzw. `.env` geändert wird. SQL-Dateien aus phpMyAdmin oder `mysqldump` können nicht eingespielt werden, bitte immer die Sicherung von NibeAPI nehmen.
 
 Auf der Kommandozeile, als Benutzer des Webservers:
 

@@ -734,6 +734,101 @@ function nibeBackupInserter(PDO $pdo, string $table, array $cols): callable {
 }
 
 // ============================================================================
+// Datenbank wechseln
+// ============================================================================
+
+/** Was spricht gegen einen Wechsel? Leerer Text = es kann losgehen */
+function nibeBackupSwitchProblem(string $to): string {
+    if ($to === 'mysql') {
+        if (!nibeDbHasMysqlConfig()) {
+            return 'In der ' . (nibeIsDocker() ? '.env' : 'config.php') . ' sind keine Zugangsdaten für MariaDB/MySQL eingetragen.';
+        }
+        return in_array('mysql', PDO::getAvailableDrivers(), true) ? '' : 'Es fehlt die PHP-Erweiterung pdo_mysql.';
+    }
+    if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        return 'Es fehlt die PHP-Erweiterung pdo_sqlite. Debian/Ubuntu: sudo apt install php-sqlite3, danach den Webserver neu starten.';
+    }
+    if (!is_writable(dirname(nibeDbChoiceFile()))) {
+        return 'Der Webserver darf nicht in den Ordner ' . dirname(nibeDbChoiceFile()) . ' schreiben.';
+    }
+    // Cronjobs, die unter einem anderen Benutzer laufen, kämen nicht an die SQLite-Datei
+    if (function_exists('posix_geteuid')) {
+        $owner = posix_getpwuid((int)fileowner(nibeDataDir()))['name'] ?? '';
+        $scripts = ['monitor' => 'notification-monitor.php', 'control' => 'control-cron.php'];
+        $wrong = [];
+        foreach (nibeCronUsers(getDbConnection()) as $script => [$user, $time]) {
+            if ($time > time() - 7200 && $user !== 'root' && $user !== $owner) {
+                $wrong[] = $scripts[$script] . ' (Benutzer „' . $user . '“)';
+            }
+        }
+        if ($wrong) {
+            return 'Diese Cronjobs laufen nicht als Benutzer des Webservers und dürften nicht in die SQLite-Datei schreiben: '
+                . implode(', ', $wrong) . '. Bitte mit „sudo crontab -u ' . $owner . ' -e“ dort eintragen und die alten Einträge '
+                . 'entfernen. Bis zu zwei Stunden nach dem letzten alten Lauf bleibt dieser Hinweis stehen, der erste neue Lauf löscht ihn sofort.';
+        }
+    }
+    return '';
+}
+
+/**
+ * Wechselt die Datenbank: sichern, in die andere Datenbank einspielen, erst danach umstellen.
+ * Geht etwas schief, läuft NibeAPI unverändert mit der bisherigen Datenbank weiter.
+ */
+function nibeBackupSwitch(string $to): array {
+    return nibeBackupExclusive(function () use ($to) {
+        $from = nibeDbType();
+        if ($to === $from) {
+            throw new Exception(nibeDbLabel() . ' wird bereits benutzt.');
+        }
+        if (($problem = nibeBackupSwitchProblem($to)) !== '') {
+            throw new Exception($problem);
+        }
+        $pass = nibeBackupPassphrase(nibeBackupConfig());
+        $tmp = null;
+        try {
+            $backup = nibeBackupCreate('manual', $pass);
+            [$id] = nibeBackupOpen(nibeBackupDir() . '/' . $backup['name'], $pass);
+            $tmp = nibeBackupTemp($id);
+            [, $meta] = nibeSettingsReadRows(getDbConnection());
+
+            nibeDbType($to);
+            $target = getDbConnection();
+            if (!in_array('nibe_datenpunkte', nibeDbTables($target), true)) {
+                throw new Exception('In der Datenbank ' . DB_NAME . ' fehlen die Tabellen. Bitte zuerst db_nibeapi.sql importieren.');
+            }
+            ensureExtensionTables();
+            if (nibeBackupHasData()) { // Stand von einem früheren Wechsel, wird gleich ersetzt
+                nibeBackupCreate('safety', $pass);
+            }
+            $r = nibeBackupApply($tmp, false);
+            nibeSettingsSave($meta);
+            if ($to === 'mysql') {
+                nibeDbMovedTo($target, '');
+            }
+            nibeDbSaveChoice($to);
+        } catch (Throwable $e) {
+            nibeDbType($from);
+            debugLog('Datenbankwechsel fehlgeschlagen', ['ziel' => $to, 'error' => $e->getMessage()], 'ERROR');
+            throw new Exception('Der Wechsel ist fehlgeschlagen, es wird weiter ' . nibeDbLabel() . ' benutzt: ' . $e->getMessage());
+        } finally {
+            if ($tmp !== null) {
+                @unlink($tmp);
+            }
+        }
+        if ($to === 'sqlite') {
+            nibeDbType('mysql');
+            try {
+                nibeDbMovedTo(nibeDbConnect(), 'sqlite');
+            } catch (Throwable $e) { // nur ein Hinweis für Cronjobs
+            }
+            nibeDbType('sqlite');
+        }
+        debugLog('Datenbank gewechselt', ['von' => $from, 'nach' => $to, 'zeilen' => $r['rows']], 'DB');
+        return $r;
+    });
+}
+
+// ============================================================================
 // Ablauf: sichern, übertragen, aufräumen
 // ============================================================================
 

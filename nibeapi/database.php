@@ -14,7 +14,7 @@ function getDbConnection() {
     
     // SQLite: eine gemeinsame Verbindung je Aufruf, sonst würden sich die eigenen Schreibzugriffe blockieren
     static $sqlite = null;
-    if ($sqlite !== null) {
+    if ($sqlite !== null && nibeDbIsSqlite()) {
         return $sqlite;
     }
     
@@ -32,6 +32,37 @@ function getDbConnection() {
     }
 }
 
+
+/**
+ * Merkt sich, unter welchem Benutzer ein Cronjob läuft. Vor dem Wechsel zu SQLite wird damit geprüft,
+ * ob er die Datenbankdatei überhaupt beschreiben darf.
+ */
+function nibeCronSeen(string $script): void {
+    $user = function_exists('posix_geteuid') ? nibeProcessUser() : '';
+    if ($user === '') {
+        return;
+    }
+    try {
+        $pdo = getDbConnection();
+        $seen = nibeCronUsers($pdo)[$script] ?? ['', 0];
+        if ($seen[0] !== $user || $seen[1] < time() - 1800) { // nicht in jeder Minute schreiben
+            $pdo->prepare("INSERT INTO nibe_system_config (config_key, value) VALUES (?, ?) " . nibeDbOnDuplicateValue('config_key'))
+                ->execute(['cron_' . $script, time() . ' ' . $user]);
+        }
+    } catch (Throwable $e) {
+        debugLog('Cronjob-Benutzer nicht gespeichert', ['error' => $e->getMessage()], 'WARNING');
+    }
+}
+
+/** Cronjob => [Benutzer, zuletzt gesehen] */
+function nibeCronUsers(PDO $pdo): array {
+    $users = [];
+    foreach ($pdo->query("SELECT config_key, value FROM nibe_system_config WHERE config_key IN ('cron_monitor', 'cron_control')")->fetchAll() as $r) {
+        [$time, $user] = explode(' ', $r['value'], 2) + ['0', ''];
+        $users[substr($r['config_key'], 5)] = [$user, (int)$time];
+    }
+    return $users;
+}
 
 /**
  * Device in Datenbank speichern/aktualisieren

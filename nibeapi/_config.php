@@ -136,6 +136,7 @@ define('USE_DB', true); // true = Datenbank nutzen, false = deaktiviert
 // Art der Datenbank:
 //   'mysql'   MariaDB / MySQL, Zugangsdaten unten eintragen
 //   'sqlite'  eine einzelne Datei, kein Datenbank-Server nötig, die Zugangsdaten unten sind dann egal
+// (später jederzeit auf der Seite Datensicherung per Klick wechselbar)
 define('DB_TYPE', 'mysql');
 
 // Verzeichnis für die SQLite-Datei und die Datensicherungen. Ohne Angabe wird nibeapi/data/ benutzt.
